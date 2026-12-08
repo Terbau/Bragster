@@ -156,10 +156,13 @@ export function observeCalls(
     if (record.journeyId !== journeyId || !isPending(record)) return [record];
     const call = calls.find((other) => other.position === record.fromPosition);
     if (!call) return [record];
-    changed = true;
     // A cancelled bus says nothing about how late it is
-    if (call.cancelled) return [];
+    if (call.cancelled) {
+      changed = true;
+      return [];
+    }
     if (call.actualDeparture) {
+      changed = true;
       return [
         {
           ...record,
@@ -171,14 +174,14 @@ export function observeCalls(
     const expected = call.expectedDeparture.getTime();
     const lead = expected - now;
     if (lead < 0 || lead > MAX_LEAD_MS) return [record];
-    return [
-      withSnapshot(
-        record,
-        { lead, delay: expected - record.aimed },
-        now,
-        takenAtFor(record),
-      ),
-    ];
+    const updated = withSnapshot(
+      record,
+      { lead, delay: expected - record.aimed },
+      now,
+      takenAtFor(record),
+    );
+    if (updated !== record) changed = true;
+    return [updated];
   });
   return changed ? next : records;
 }
@@ -243,6 +246,8 @@ function timeOfDay(time: number) {
   );
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** Earlier departures of the line from the stop at about the same time */
 function similar(
   records: DelayRecord[],
@@ -252,15 +257,19 @@ function similar(
 ) {
   const kind = dayKind(aimed);
   const tod = timeOfDay(aimed);
-  return records.filter(
-    (record) =>
-      !isPending(record) &&
-      record.line === line &&
-      record.quayId === quayId &&
-      record.aimed < aimed - 30 * MINUTE &&
-      dayKind(record.aimed) === kind &&
-      Math.abs(timeOfDay(record.aimed) - tod) <= SAME_TIME_MS,
-  );
+  return records.filter((record) => {
+    if (
+      isPending(record) ||
+      record.line !== line ||
+      record.quayId !== quayId ||
+      record.aimed >= aimed - 30 * MINUTE ||
+      dayKind(record.aimed) !== kind
+    ) {
+      return false;
+    }
+    const diff = Math.abs(timeOfDay(record.aimed) - tod);
+    return Math.min(diff, DAY_MS - diff) <= SAME_TIME_MS;
+  });
 }
 
 /** The `q` quantile of `values`, 0-1, linearly between them */

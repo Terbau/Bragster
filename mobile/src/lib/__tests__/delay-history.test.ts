@@ -235,6 +235,20 @@ describe("history of delays", () => {
     );
   });
 
+  it("wraps across midnight when matching timetable minutes", () => {
+    const midnightSlot = {
+      lineRef: "ATB:Line:2_18",
+      quay: LERKENDAL_4,
+      minute: 0, // 00:00
+      n: 20,
+      departure: [0, 30, 60, 120, 180],
+      arrival: null,
+      early10: null,
+      snapBack: null,
+    };
+    assert.equal(findSlot([midnightSlot], at("23:59"), "departure")?.minute, 0);
+  });
+
   it("looks up each line at the stops it's got on and off at", () => {
     const pairs = historyPairs([via14And10]);
     assert.deepEqual(

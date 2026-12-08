@@ -366,6 +366,32 @@ export interface PadelPlayerGame {
 
 export type PadelMatchOutcome = "W" | "D" | "L";
 
+export interface PadelPlayerMonthStats extends PadelRecord {
+  /** Calendar month in UTC, like `2026-11` */
+  month: string;
+  /** Rating at the end of the month */
+  rating: number;
+  /** How much the rating changed during the month */
+  ratingChange: number;
+  /** Place among everyone who played this month, 1 is the highest */
+  ratingRank: number;
+  /** How many players played in this month */
+  playerCount: number;
+  /** Games with at least one match played in this month */
+  games: number;
+  /** Finished games won in this month */
+  gamesWon: number;
+  /** Last game played in this month */
+  lastPlayedAt: string;
+  /** Newest first */
+  form: PadelMatchOutcome[];
+  partners: PadelPlayerRelation[];
+  opponents: PadelPlayerRelation[];
+  bestPartner: PadelPlayerRelation | null;
+  toughestOpponent: PadelPlayerRelation | null;
+  favouriteOpponent: PadelPlayerRelation | null;
+}
+
 export interface PadelPlayerProfile
   extends Omit<PadelPlayerSummary, "timeline"> {
   ratingRank: number;
@@ -379,4 +405,6 @@ export interface PadelPlayerProfile
   favouriteOpponent: PadelPlayerRelation | null;
   /** Newest first */
   history: PadelPlayerGame[];
+  /** Stats broken down by calendar month, newest first. Missing from older versions of the website. */
+  months?: PadelPlayerMonthStats[];
 }

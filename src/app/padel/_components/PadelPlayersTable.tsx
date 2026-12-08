@@ -15,12 +15,15 @@ export const PadelPlayersTable = ({
   basePath,
   highlightKey,
   changeTitle,
+  month,
 }: {
   players: PadelPlayerOnDay[];
   basePath: string;
   highlightKey?: string;
   /** Explains the change, like "Change in rating today" */
   changeTitle: string;
+  /** Passed along to player links when showing monthly stats */
+  month?: string | null;
 }) => (
   <div className="rounded-xl border border-border bg-card overflow-hidden">
     <table className="w-full text-sm">
@@ -51,7 +54,7 @@ export const PadelPlayersTable = ({
             <td className="py-3 px-1 font-medium">
               {/* The link covers the whole row */}
               <Link
-                href={playerHref(player.key, basePath)}
+                href={playerHref(player.key, basePath, month)}
                 className="after:absolute after:inset-0"
               >
                 {player.name}

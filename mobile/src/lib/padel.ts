@@ -756,6 +756,99 @@ export const countGamesOnDay = (
   return games.size;
 };
 
+/** Calendar month key in UTC, like `2026-11` */
+export const monthKey = (date: Date | string) =>
+  new Date(date).toISOString().slice(0, 7);
+
+/** Current calendar month in local time, like `2026-11` */
+export const currentLocalMonth = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+/** Shifts a `YYYY-MM` month key by `delta` months */
+export const shiftMonth = (month: string, delta: number) => {
+  const [year, m] = month.split("-").map(Number);
+  const shifted = new Date(Date.UTC(year, m - 1 + delta, 1));
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+
+/** Like `November 2026` */
+export const monthLabel = (month: string) => {
+  const [year, m] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, m - 1, 1)));
+};
+
+/** Distinct calendar months (YYYY-MM) with games, oldest first */
+export const getGameMonths = (players: PadelPlayerSummary[]): string[] => {
+  const months = new Set<string>();
+  for (const player of players) {
+    for (const game of player.timeline ?? []) {
+      months.add(monthKey(game.createdAt));
+    }
+  }
+  return [...months].sort();
+};
+
+/** How many games were played in the given month (YYYY-MM) */
+export const countGamesInMonth = (
+  players: PadelPlayerSummary[],
+  month: string,
+) => {
+  const games = new Set<string>();
+  for (const player of players) {
+    for (const game of player.timeline ?? []) {
+      if (monthKey(game.createdAt) === month) games.add(game.gameId);
+    }
+  }
+  return games.size;
+};
+
+/**
+ * Everyone who played in `month` (YYYY-MM), with their rating at the end of
+ * the month, how much it changed during the month, and their stats for that
+ * month only, like the website's `getPadelPlayersInMonth`.
+ */
+export const getPlayersInMonth = (
+  players: PadelPlayerSummary[],
+  month: string,
+): PadelPlayerOnDay[] => {
+  const list: (PadelPlayerOnDay & { order: number })[] = [];
+  players.forEach((player, order) => {
+    if (!player.timeline) return;
+    const stats = { games: 0, matches: 0, wins: 0, gamesWon: 0 };
+    let rating = player.rating;
+    let startRating: number | null = null;
+    for (const game of player.timeline) {
+      const gameMonth = monthKey(game.createdAt);
+      if (gameMonth > month) {
+        rating = game.ratingBefore;
+        break;
+      }
+      if (gameMonth === month) {
+        stats.games++;
+        stats.matches += game.matches;
+        stats.wins += game.wins;
+        if (game.wonGame) stats.gamesWon++;
+        if (startRating === null) startRating = game.ratingBefore;
+      }
+    }
+    if (stats.games === 0) return;
+    list.push({
+      key: player.key,
+      name: player.name,
+      rating,
+      ...stats,
+      change: startRating === null ? null : rating - startRating,
+      order,
+    });
+  });
+  list.sort((a, b) => b.rating - a.rating || a.order - b.order);
+  return list.map(({ order: _order, ...player }) => player);
+};
+
 /** The same player across games, like the website's `padelPlayerKey` */
 export const playerKey = (name: string) => name.trim().toLowerCase();
 

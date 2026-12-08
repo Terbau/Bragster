@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useColors } from "@/lib/color-scheme";
 import type { BusProgress, TripCall, VehiclePosition } from "@/lib/entur";
-import { getCamera } from "@/lib/route-shape";
+import { getBusApproachPath, getCamera } from "@/lib/route-shape";
 import {
   getVisibleApproach,
   type LatLon,
@@ -60,6 +60,14 @@ export function BusTripMap({
     if (route && route.length >= 2) return route;
     return stopCoords;
   }, [route, stopCoords]);
+
+  const busApproach = useMemo(
+    () =>
+      vehicle && route
+        ? getBusApproachPath(route, calls, progress.stop.position, vehicle)
+        : null,
+    [vehicle, route, calls, progress.stop.position],
+  );
 
   const camera = useMemo(() => {
     const focusPoints: LatLon[] = [];
@@ -114,6 +122,16 @@ export function BusTripMap({
             coordinates: routePath,
             color: "#2563eb",
             width: 5,
+          },
+        ]
+      : []),
+    ...(busApproach && busApproach.length >= 2
+      ? [
+          {
+            id: "bus-approach",
+            coordinates: busApproach,
+            color: "#94a3b8",
+            width: 2,
           },
         ]
       : []),
@@ -229,6 +247,17 @@ export function BusTripMap({
           <View className="flex-row items-center gap-1.5">
             <View className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
             <Text className="text-xs text-muted-foreground">Live bus</Text>
+          </View>
+        )}
+        {busApproach && busApproach.length >= 2 && (
+          <View className="flex-row items-center gap-1.5">
+            <View
+              className="h-0.5 w-4 rounded-full"
+              style={{ backgroundColor: "#94a3b8" }}
+            />
+            <Text className="text-xs text-muted-foreground">
+              To your stop
+            </Text>
           </View>
         )}
         {visibleApproach.length >= 2 && (

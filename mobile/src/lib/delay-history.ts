@@ -53,6 +53,13 @@ const minuteOfDay = (time: number) => {
   return date.getHours() * 60 + date.getMinutes();
 };
 
+const MINUTES_PER_DAY = 24 * 60;
+
+const minuteDistance = (a: number, b: number) => {
+  const diff = Math.abs(a - b);
+  return Math.min(diff, MINUTES_PER_DAY - diff);
+};
+
 /** The history of the same departure, by its timetable time */
 export function findSlot(
   slots: DelaySlot[],
@@ -61,16 +68,14 @@ export function findSlot(
 ): DelaySlot | null {
   const minute = minuteOfDay(aimed);
   let best: DelaySlot | null = null;
+  let bestOff = Number.POSITIVE_INFINITY;
   for (const slot of slots) {
     if (!slot[role] || slot.n < MIN_DAYS) continue;
-    const off = Math.abs(slot.minute - minute);
+    const off = minuteDistance(slot.minute, minute);
     if (off > SAME_SLOT_MIN) continue;
-    if (
-      !best ||
-      off < Math.abs(best.minute - minute) ||
-      (off === Math.abs(best.minute - minute) && slot.n > best.n)
-    ) {
+    if (!best || off < bestOff || (off === bestOff && slot.n > best.n)) {
       best = slot;
+      bestOff = off;
     }
   }
   return best;

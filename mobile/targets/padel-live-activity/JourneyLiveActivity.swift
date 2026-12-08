@@ -36,6 +36,9 @@ struct JourneyLiveActivity: Widget {
             if let notice = urgentNotice(state) {
               UrgentNotice(notice: notice)
             }
+            if state.noLiveTracking == true {
+              NoLiveBadge(state: state)
+            }
             Text(state.headline)
               .font(.subheadline.weight(.semibold))
               .lineLimit(1)
@@ -150,13 +153,34 @@ private struct UrgentNotice: View {
   }
 }
 
+/// Says clearly that only the timetable is known, and when the bus may have
+/// gone while it's still followed for a few minutes.
+private struct NoLiveBadge: View {
+  let state: JourneyAttributes.ContentState
+
+  var body: some View {
+    HStack(spacing: 5) {
+      Image(systemName: state.mayHaveLeft == true ? "exclamationmark.triangle.fill" : "wifi.slash")
+      Text(state.mayHaveLeft == true ? "No live tracking · may have left" : "No live tracking · timetable only")
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+      Spacer(minLength: 0)
+    }
+    .font(.caption2.weight(.bold))
+    .foregroundStyle(.black)
+    .padding(.horizontal, 8)
+    .padding(.vertical, 4)
+    .background(Color.orange, in: RoundedRectangle(cornerRadius: 6))
+  }
+}
+
 /// The step, or an orange warning while something urgent is said, in the
 /// small Dynamic Island
 private struct IslandIcon: View {
   let state: JourneyAttributes.ContentState
 
   var body: some View {
-    if urgentNotice(state) != nil {
+    if urgentNotice(state) != nil || state.mayHaveLeft == true {
       Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
     } else {
       StepIcon(state: state)
@@ -313,6 +337,9 @@ private struct JourneyLockScreenView: View {
     VStack(alignment: .leading, spacing: 10) {
       if let notice = urgentNotice(state) {
         UrgentNotice(notice: notice)
+      }
+      if state.noLiveTracking == true {
+        NoLiveBadge(state: state)
       }
       HStack(alignment: .center, spacing: 8) {
         StepIcon(state: state)

@@ -19,7 +19,6 @@ import type { Session } from "next-auth";
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Smart Receipt", href: "/receipt" },
-  { label: "VG (spoilerfri)", href: "/vg" },
   { label: "Padel", href: "/padel" },
 ];
 

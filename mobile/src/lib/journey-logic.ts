@@ -4,6 +4,7 @@ import {
   type BusProgress,
   busStatusText,
   getBusProgress,
+  NO_LIVE_GRACE_MS,
   type TripCall,
   type VehiclePosition,
 } from "./entur";
@@ -61,6 +62,10 @@ export interface JourneyStep {
   secondaryCountdownLabel: string | null;
   /** Whether the bus you're waiting for can be seen from the stop */
   inSight: boolean;
+  /** Whether the bus is known only from the timetable, with no live data */
+  noLiveTracking: boolean;
+  /** Whether its timetable time has passed while it's still being followed */
+  mayHaveLeft: boolean;
   /** When the progress bar starts and ends filling up */
   progress: { start: number; end: number } | null;
   /** "bicycle" or "scooter" when kind === "rental" */
@@ -103,18 +108,28 @@ export const placeName = (place: TripPlace) =>
   place.platform ? `${place.name} ${place.platform}` : place.name;
 
 /**
- * How much of a walk or a ride is left from where you are, 0-`MAX_DETOUR`.
- * The road is longer than the straight line by as much as it was planned to
- * be.
+ * How many metres of a walk or a ride are left from where you are.
+ * Scales crow-flies distance by the leg's planned road-to-straight-line ratio
+ * (clamped to 1..MAX_DETOUR) without artificially capping the total distance
+ * when you move far off-route.
  */
-function remainingFraction(leg: TripLeg, location: Coordinates) {
+export function remainingMetres(leg: TripLeg, location: Coordinates): number {
+  const direct = metresBetween(location, leg.to);
   const whole = Math.max(30, metresBetween(leg.from, leg.to));
-  return Math.min(MAX_DETOUR, metresBetween(location, leg.to) / whole);
+  const roadFactor =
+    leg.distance > 0
+      ? Math.max(1, Math.min(MAX_DETOUR, leg.distance / whole))
+      : 1;
+  return direct * roadFactor;
 }
 
-/** How many metres of a walk or a ride are left from where you are */
-export const remainingMetres = (leg: TripLeg, location: Coordinates) =>
-  leg.distance * remainingFraction(leg, location);
+function remainingFraction(leg: TripLeg, location: Coordinates) {
+  if (leg.distance > 0) {
+    return remainingMetres(leg, location) / leg.distance;
+  }
+  const whole = Math.max(30, metresBetween(leg.from, leg.to));
+  return metresBetween(location, leg.to) / whole;
+}
 
 /**
  * When the bus is known to have left the stop at `position`, in ms since
@@ -143,6 +158,10 @@ export interface LiveTimes {
   depart: number;
   arrive: number;
   cancelled: boolean;
+  /** Whether the times are real-time, or only from the timetable */
+  realtime?: boolean;
+  /** Extra unaccounted bus-corridor congestion delay on this ride (ms) */
+  extraDelayMs?: number;
 }
 
 export function getLiveTimes(
@@ -156,6 +175,7 @@ export function getLiveTimes(
     depart: (from.actualDeparture ?? from.expectedDeparture).getTime(),
     arrive: (to.actualArrival ?? to.expectedArrival).getTime(),
     cancelled: from.cancelled || to.cancelled,
+    realtime: from.realtime || from.actualDeparture !== null,
   };
 }
 
@@ -179,15 +199,24 @@ export function estimatePlan(
     if (isTransit(leg)) {
       const times = getTimes(leg);
       const depart = times?.depart ?? leg.start;
-      const arrive = times?.arrive ?? leg.end;
+      const arrive = (times?.arrive ?? leg.end) + (times?.extraDelayMs ?? 0);
       const isOnIt = isCurrent && isRiding;
+      // Missing realtime in an older caller means the live time is trusted
+      const noLive = times ? times.realtime === false : !leg.realtime;
       if (times?.cancelled) {
         broken ??= `Line ${leg.line} is cancelled`;
       } else if (
         !isOnIt &&
         // At the stop of the bus you're waiting for, it's seen leaving instead
         !isCurrent &&
-        time > depart + CONNECTION_GRACE_MS
+        // A tight route is the one you chose to run for, so it's kept a
+        // little longer than the bus shows. Without live data, it's kept
+        // open for the full grace period instead.
+        time >
+          depart +
+            (noLive
+              ? NO_LIVE_GRACE_MS
+              : CONNECTION_GRACE_MS + (leg.tightMs ?? 0))
       ) {
         broken ??= `You won’t make line ${leg.line} from ${leg.from.name}`;
       }
@@ -275,20 +304,32 @@ export function withRide(
   next: NonNullable<ReturnType<typeof getNextStop>>,
   calls?: TripCall[] | null,
 ): TripPattern {
-  const [first, ...rest] = onwards.legs;
-  if (first && first.journeyId === ride.journeyId) {
+  const [first, second, ...tail] = onwards.legs;
+  // Entur occasionally prepends a tiny walk leg even when continuing on the same vehicle
+  const stayLeg =
+    first?.journeyId === ride.journeyId
+      ? { leg: first, rest: onwards.legs.slice(1) }
+      : first &&
+          !isTransit(first) &&
+          !first.rented &&
+          first.distance <= 60 &&
+          second?.journeyId === ride.journeyId
+        ? { leg: second, rest: tail }
+        : null;
+  if (stayLeg) {
     return {
       ...onwards,
       start: ride.start,
       legs: [
         {
-          ...first,
+          ...stayLeg.leg,
           from: ride.from,
           start: ride.start,
+          aimedStart: ride.aimedStart ?? stayLeg.leg.aimedStart,
           fromPosition: ride.fromPosition,
-          distance: first.distance,
+          distance: stayLeg.leg.distance,
         },
-        ...rest,
+        ...stayLeg.rest,
       ],
     };
   }
@@ -362,6 +403,10 @@ export interface StepInput {
   walkSpeed?: number;
   /** What past delays say about the bus waited for, like it often looking on time when it isn't */
   historyNote?: string | null;
+  /** Live bus-only corridor congestion note ahead, e.g. "Heavy bus traffic ahead (+5 min)" */
+  congestionNote?: string | null;
+  /** Extra ms of unaccounted bus congestion ahead on the active ride */
+  congestionExtraMs?: number;
   now?: number;
 }
 
@@ -375,10 +420,13 @@ export function getStep(input: StepInput): JourneyStep {
     secondaryCountdownTo: null,
     secondaryCountdownLabel: null,
     inSight: false,
+    noLiveTracking: false,
+    mayHaveLeft: false,
     progress: null,
     vehicleMode: null,
   };
   const { plan, location, bus } = input;
+  const now = input.now ?? Date.now();
   if (input.hasArrived) {
     return {
       ...none,
@@ -440,37 +488,54 @@ export function getStep(input: StepInput): JourneyStep {
     const base = { ...none, line: leg.line };
     if (input.isRiding) {
       const stopsLeft = bus?.progress.stopsAway ?? null;
-      const arrive = bus?.progress.stop.expectedArrival.getTime() ?? leg.end;
+      const baseArrive =
+        bus?.progress.stop.expectedArrival.getTime() ?? leg.end;
+      const arrive = baseArrive + (input.congestionExtraMs ?? 0);
       const isHere = bus?.progress.status === "here";
+      const noLiveTracking = bus?.progress.noLive ?? !leg.realtime;
+      const stopText = isHere
+        ? "At your stop"
+        : stopsLeft === null
+          ? null
+          : stopsLeft <= 1
+            ? "It’s the next stop"
+            : `${stopsLeft} stops left`;
+      const detail =
+        [stopText, !isHere ? input.congestionNote : null]
+          .filter(Boolean)
+          .join(" · ") || null;
       return {
         ...base,
         kind: "ride",
         headline: isHere
           ? `Get off now at ${placeName(leg.to)}`
           : `Get off at ${placeName(leg.to)}`,
-        detail: isHere
-          ? "At your stop"
-          : stopsLeft === null
-            ? null
-            : stopsLeft <= 1
-              ? "It’s the next stop"
-              : `${stopsLeft} stops left`,
+        detail,
         countdownTo: arrive,
         countdownLabel: "Get off in",
+        noLiveTracking,
         progress: { start: Math.min(leg.start, arrive), end: arrive },
       };
     }
+    const noLiveTracking = bus?.progress.noLive ?? !leg.realtime;
+    const departsAt = bus?.progress.stop.expectedDeparture.getTime() ?? leg.start;
     return {
       ...base,
       kind: "wait",
       headline: `${leg.headsign ?? `Line ${leg.line}`} from ${placeName(leg.from)}`,
       detail:
-        [bus ? busStatusText(bus.progress) : null, input.historyNote]
+        [
+          bus ? busStatusText(bus.progress) : null,
+          input.congestionNote,
+          input.historyNote,
+        ]
           .filter(Boolean)
           .join(" · ") || null,
       countdownTo: bus?.progress.stop.expectedArrival.getTime() ?? leg.start,
-      countdownLabel: "Bus in",
+      countdownLabel: noLiveTracking ? "Scheduled in" : "Bus in",
       inSight: bus?.inSight ?? false,
+      noLiveTracking,
+      mayHaveLeft: noLiveTracking && now >= departsAt,
       progress: bus?.progress.segment ?? null,
     };
   }
@@ -506,7 +571,6 @@ export function getStep(input: StepInput): JourneyStep {
       )
     : null;
   const headline = `Walk to ${rental ?? placeName(leg.to)}`;
-  const now = input.now ?? Date.now();
   const walkSpeed = input.walkSpeed ?? WALK_SPEED;
   const history = input.historyNote ? ` · ${input.historyNote}` : "";
   // How long until you're where it's going: at the bus's stop, or there
@@ -531,11 +595,18 @@ export function getStep(input: StepInput): JourneyStep {
   }
   const departs = busDeparts(nextBus, bus?.progress);
   const leaves = departs.countdownTo;
+  const noLiveTracking = bus?.progress.noLive ?? !nextBus.realtime;
+  const departsAt =
+    bus?.progress.stop.expectedDeparture.getTime() ?? nextBus.start;
+  const mayHaveLeft = noLiveTracking && now >= departsAt;
   // The bar fills from the stop before yours, so it's shown as soon as the
   // bus is there, also while you walk to it.
   const busProgress =
     bus?.progress.status === "approaching" ? bus.progress.segment : null;
   const inSight = bus?.inSight ?? false;
+  const tightNote = nextBus?.tightMs
+    ? ` · run, ${Math.max(1, Math.round(nextBus.tightMs / 60_000))} min short`
+    : "";
   if (!input.hasSetOff) {
     // Before setting off: when to, to be at the stop when the bus leaves
     const startAt = leaves - getThereMs;
@@ -543,12 +614,14 @@ export function getStep(input: StepInput): JourneyStep {
       ...none,
       kind: "walk",
       headline,
-      detail: `${formatDistance(left)} · leave by ${formatClock(startAt)}${likelyNote}${history}`,
+      detail: `${formatDistance(left)} · leave by ${formatClock(startAt)}${tightNote}${likelyNote}${history}`,
       countdownTo: startAt,
       countdownLabel: "Start walking in",
       secondaryCountdownTo: leaves,
       secondaryCountdownLabel: departs.countdownLabel,
       inSight,
+      noLiveTracking,
+      mayHaveLeft,
       progress: busProgress,
     };
   }
@@ -557,12 +630,14 @@ export function getStep(input: StepInput): JourneyStep {
     ...none,
     kind: "walk",
     headline,
-    detail: `${formatDistance(left)} to go${atStop > leaves + 30_000 ? " · the bus may leave first" : ""}${likelyNote}${history}`,
+    detail: `${formatDistance(left)} to go${tightNote || (atStop > leaves + 30_000 ? " · the bus may leave first" : "")}${likelyNote}${history}`,
     countdownTo: atStop,
     countdownLabel: "At the stop in",
     secondaryCountdownTo: leaves,
     secondaryCountdownLabel: departs.countdownLabel,
     inSight,
+    noLiveTracking,
+    mayHaveLeft,
     progress: busProgress,
   };
 }
@@ -572,6 +647,7 @@ export function getStep(input: StepInput): JourneyStep {
  * earlier than it shows
  */
 function busDeparts(bus: TripLeg, progress?: BusProgress | null) {
+  const noLive = progress ? progress.noLive : !bus.realtime;
   if (bus.likely) {
     return {
       countdownTo: bus.likely.time,
@@ -579,17 +655,20 @@ function busDeparts(bus: TripLeg, progress?: BusProgress | null) {
     };
   }
   // Live times are fresher than the route's copy, which is only updated when
-  // the route is planned again.
+  // the route is planned again. Use expectedDeparture so buses dwelling at
+  // timing points don't count down to 0:00 before they actually leave.
   const live =
     progress &&
     progress.realtime &&
     progress.status !== "departed" &&
     progress.status !== "cancelled"
-      ? progress.stop.expectedArrival.getTime()
+      ? progress.stop.expectedDeparture.getTime()
       : null;
   return {
     countdownTo: live ?? bus.start,
-    countdownLabel: `Line ${bus.line} leaves in`,
+    countdownLabel: noLive
+      ? `Line ${bus.line} scheduled in`
+      : `Line ${bus.line} leaves in`,
   };
 }
 
@@ -601,6 +680,7 @@ function secondaryForBus(plan: TripPattern | null) {
   return {
     secondaryCountdownTo: countdownTo,
     secondaryCountdownLabel: countdownLabel,
+    noLiveTracking: !bus.realtime,
   };
 }
 

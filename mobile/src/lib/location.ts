@@ -45,6 +45,23 @@ export async function requestLocationPermission(): Promise<BackgroundPermission>
   return result ? mapExpoStatus(result.status) : "denied";
 }
 
+function toAndroidLocation(loc: Location.LocationObject): DeviceLocation {
+  return {
+    latitude: loc.coords.latitude,
+    longitude: loc.coords.longitude,
+    accuracy: loc.coords.accuracy ?? 25,
+    timestamp: loc.timestamp,
+    speed:
+      loc.coords.speed != null && loc.coords.speed >= 0
+        ? loc.coords.speed
+        : null,
+    course:
+      loc.coords.heading != null && loc.coords.heading >= 0
+        ? loc.coords.heading
+        : null,
+  };
+}
+
 export async function setLocationTracking(enabled: boolean): Promise<boolean> {
   if (Platform.OS === "ios" && BusLiveActivity) {
     return BusLiveActivity.setUsesLocation(enabled).catch(() => false);
@@ -61,26 +78,16 @@ export async function setLocationTracking(enabled: boolean): Promise<boolean> {
   try {
     const last = await Location.getLastKnownPositionAsync().catch(() => null);
     if (last) {
-      androidLocation = {
-        latitude: last.coords.latitude,
-        longitude: last.coords.longitude,
-        accuracy: last.coords.accuracy ?? 25,
-        timestamp: last.timestamp,
-      };
+      androidLocation = toAndroidLocation(last);
     }
     androidSub = await Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.High,
-        distanceInterval: 5,
+        distanceInterval: 0,
         timeInterval: 4000,
       },
       (loc) => {
-        androidLocation = {
-          latitude: loc.coords.latitude,
-          longitude: loc.coords.longitude,
-          accuracy: loc.coords.accuracy ?? 25,
-          timestamp: loc.timestamp,
-        };
+        androidLocation = toAndroidLocation(loc);
       },
     );
     return true;
@@ -104,16 +111,11 @@ export async function setLocationLowPower(lowPower: boolean): Promise<void> {
           accuracy: lowPower
             ? Location.Accuracy.Balanced
             : Location.Accuracy.High,
-          distanceInterval: lowPower ? 40 : 5,
+          distanceInterval: lowPower ? 40 : 0,
           timeInterval: lowPower ? 15000 : 4000,
         },
         (loc) => {
-          androidLocation = {
-            latitude: loc.coords.latitude,
-            longitude: loc.coords.longitude,
-            accuracy: loc.coords.accuracy ?? 25,
-            timestamp: loc.timestamp,
-          };
+          androidLocation = toAndroidLocation(loc);
         },
       );
     } catch {

@@ -28,7 +28,11 @@ import {
   type LegShape,
   metresPerPoint,
 } from "@/lib/route-shape";
-import { getVisibleApproach, type Sightline } from "@/lib/sightline";
+import {
+  getVisibleApproach,
+  type LatLon,
+  type Sightline,
+} from "@/lib/sightline";
 import { legColors, transportColors } from "@/lib/transport-colors";
 import {
   isTransit,
@@ -54,6 +58,8 @@ type Mode = keyof typeof MODES;
 
 /** The routes not taken, faded, like other ways in a car's sat nav */
 const ALTERNATIVE_COLOR = "#94a3b8cc";
+/** The bus's own road to your stop, thin and grey so it isn't your route */
+const APPROACH_COLOR = "#94a3b8";
 /** How near a route a tap has to be to pick it, in points on the screen */
 const TAP_REACH = 22;
 /** How big a passed stop and a stop to get off at are, in points */
@@ -102,6 +108,7 @@ export function RouteMap({
   destination,
   showsLocation,
   vehicle,
+  busApproach,
   sightline,
   onChoose,
 }: {
@@ -116,6 +123,7 @@ export function RouteMap({
   destination: Place;
   showsLocation: boolean;
   vehicle?: VehiclePosition | null;
+  busApproach?: LatLon[] | null;
   sightline?: Sightline | null;
   onChoose: (pattern: TripPattern) => void;
 }) {
@@ -155,10 +163,20 @@ export function RouteMap({
   // Reframe when the active route signature, target stopover, or user recenter changes
   const nextStopId = stopovers[0]?.id ?? "dest";
   const routeId = `${nextStopId}/${patternSignature(plan)}/${recenterTick}`;
+  // Reframe when the bus first shows, or its road does, but not on every tick
+  const liveKey = `${vehicle ? "bus" : "none"}/${busApproach?.length ? "approach" : "none"}`;
   const camera = useMemo(
-    () => getCamera([...chosenPath, ...alternativePaths.flat()]),
+    () =>
+      getCamera([
+        ...chosenPath,
+        ...alternativePaths.flat(),
+        ...(busApproach ?? []),
+        ...(vehicle
+          ? [{ latitude: vehicle.latitude, longitude: vehicle.longitude }]
+          : []),
+      ]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [routeId],
+    [routeId, liveKey],
   );
   const latitude = camera?.coordinates.latitude ?? TRONDHEIM.latitude;
   const scale = metresPerPoint(zoom ?? camera?.zoom ?? 14, width, latitude);
@@ -189,6 +207,16 @@ export function RouteMap({
       color: ALTERNATIVE_COLOR,
       width: 6,
     })),
+    ...(busApproach && busApproach.length >= 2
+      ? [
+          {
+            id: "bus-approach",
+            coordinates: busApproach,
+            color: APPROACH_COLOR,
+            width: 2,
+          },
+        ]
+      : []),
     ...laterShapes.flatMap((shape, index) =>
       isWalk(shape) ? [] : [legLine(shape, `later-${index}`, true)],
     ),
@@ -284,6 +312,7 @@ export function RouteMap({
   });
 
   const activeLeg = plan.legs[legIndex];
+  const liveLeg = plan.legs.slice(legIndex).find(isTransit) ?? activeLeg;
 
   // The line numbers where you get on, live bus marker, and how much later the others are
   const annotations = [
@@ -307,8 +336,8 @@ export function RouteMap({
               latitude: vehicle.latitude,
               longitude: vehicle.longitude,
             },
-            title: activeLeg?.line ? `Line ${activeLeg.line}` : "Live bus",
-            text: `🚌 ${activeLeg?.line ?? ""}`.trim(),
+            title: liveLeg?.line ? `Line ${liveLeg.line}` : "Live bus",
+            text: `🚌 ${liveLeg?.line ?? ""}`.trim(),
             textColor: "#000000",
             backgroundColor: "#facc15",
           },
@@ -509,6 +538,17 @@ export function RouteMap({
             <Text className="text-xs text-muted-foreground">Live bus</Text>
           </View>
         )}
+        {busApproach && busApproach.length >= 2 && (
+          <View className="flex-row items-center gap-1.5">
+            <View
+              className="h-0.5 w-4 rounded-full"
+              style={{ backgroundColor: APPROACH_COLOR }}
+            />
+            <Text className="text-xs text-muted-foreground">
+              Bus on its way
+            </Text>
+          </View>
+        )}
         {visibleApproach.length >= 2 && (
           <View className="flex-row items-center gap-1.5">
             <View className="h-1.5 w-4 rounded-full bg-green-600" />
@@ -619,12 +659,21 @@ function AlternativeRow({
   const difference = compareTimes(pattern, chosen);
   const isEarlier = pattern.end < chosen.end - 30_000;
   const firstRide = pattern.legs.find(isTransit);
+  const tightRide = pattern.legs.find((leg) => leg.tightMs != null);
+  const tightMs = tightRide?.tightMs ?? null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityHint="Switches to this route"
+      accessibilityHint={
+        tightMs
+          ? "Tight connection, switches to this route"
+          : "Switches to this route"
+      }
       onPress={onPress}
-      className="flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 active:bg-accent"
+      className={cn(
+        "flex-row items-center gap-3 rounded-xl border bg-card px-4 py-3 active:bg-accent",
+        tightMs ? "border-amber-500/60" : "border-border",
+      )}
     >
       <View className="flex-row items-center gap-1">
         {pattern.legs
@@ -677,6 +726,15 @@ function AlternativeRow({
             : `Leave ${clock(pattern.start)} · `}
           there {clock(pattern.end)}
         </Text>
+        {tightMs !== null && (
+          <Text
+            className="text-xs font-semibold text-amber-600 dark:text-amber-400"
+            numberOfLines={1}
+          >
+            Run for line {tightRide?.line}:{" "}
+            {Math.max(1, Math.round(tightMs / 60_000))} min short
+          </Text>
+        )}
         {outlook?.arrival && (
           <Text
             className="text-xs italic text-muted-foreground"

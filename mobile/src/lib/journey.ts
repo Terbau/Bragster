@@ -17,6 +17,13 @@ import {
   updateHistoryReport,
 } from "./bus-preferences";
 import {
+  applyCongestionToPattern,
+  type CorridorCongestion,
+  estimateCorridorCongestion,
+  formatCongestionNote,
+  MIN_CONGESTION_MS,
+} from "./bus-congestion";
+import {
   dayKindOf,
   getOutlook,
   type HistorySuggestion,
@@ -36,10 +43,14 @@ import {
   type ActiveVehicle,
   type BusProgress,
   fetchActiveVehicles,
+  fetchQuayCalls,
+  fetchRoute,
   fetchTrip,
   fetchTripInfo,
   fetchVehicle,
   getBusProgress,
+  NO_LIVE_GRACE_MS,
+  resolveVehicleStopPosition,
   type TripCall,
   type TripInfo,
   type VehiclePosition,
@@ -52,7 +63,6 @@ import {
 import {
   describePattern,
   estimatePlan,
-  findBoardedVehicle,
   getDepartedAt,
   getLeaveBy,
   getLiveTimes,
@@ -83,18 +93,44 @@ import {
   setLocationTracking,
 } from "./location";
 import { addRecentPlace, type Place } from "./places";
-import { getDistanceToStop, type Sightline } from "./sightline";
+import { getBusApproachPath } from "./route-shape";
+import {
+  decodePolyline,
+  getDistanceToStop,
+  type LatLon,
+  type Sightline,
+} from "./sightline";
 import { getSightline, sightlineKey } from "./sightline-store";
 import {
   type Coordinates,
   isTransit,
   patternSignature,
+  planTightTrips,
   planTrip,
+  planWalk,
   routeKey,
+  TIGHT_SLOW_MS,
   type TripLeg,
   type TripOrigin,
   type TripPattern,
 } from "./trip-planner";
+import {
+  type ArrivalChain,
+  type ChainAnchor,
+  planChainByArrival,
+} from "./trip-chain";
+import {
+  analyzeMotion,
+  createVehicleTracker,
+  isFreshAccurateLocation,
+  listNearbyVehicles,
+  pushTrackPoint,
+  resetVehicleTracker,
+  shouldSwitchRidingBus,
+  type TrackPoint,
+  updateVehicleTracker,
+  type VehicleCandidate,
+} from "./vehicle-matcher";
 
 const JOURNEY_KEY = "bragster.journey";
 /** The last trip you got to the end of, with its report */
@@ -136,8 +172,6 @@ const ARRIVED_DISMISS_S = 2 * 60;
 
 /** This far from where you were, you've set off for the bus */
 const SET_OFF_M = 60;
-/** Ignore coarse GPS fixes worse than this for automatic state transitions */
-const MAX_ACCURACY_M = 65;
 /** This close, you're there */
 const ARRIVED_M = 60;
 /** This close to the end of a walk, it's done */
@@ -180,6 +214,10 @@ const FRESH_BUS_MS = 20 * 1000;
  * there, so it's noticed right away if it leaves before you get there
  */
 const WATCH_AHEAD_MS = 10 * 60 * 1000;
+/** Buses this far ahead still show their live position on the map */
+const LIVE_BUS_AHEAD_MS = 60 * 60 * 1000;
+/** How often a bus that far ahead is looked for, until it's soon there */
+const FAR_BUS_REFRESH_MS = 30 * 1000;
 /** Proactive alert window before leaving a stopover or scheduled start */
 const LEAVE_SOON_MS = 2 * 60 * 1000;
 /** This far from the stop, a bus near you may be one you got on instead */
@@ -188,10 +226,14 @@ const OTHER_BOARD_M = 90;
 const AT_STOP_RECENT_MS = 3 * 60 * 1000;
 /** How long the list of buses around is reused */
 const OTHER_VEHICLES_MS = 6 * 1000;
-/** The same other bus has to be near you this long to be sure */
-const OTHER_CONFIRM_MS = 8 * 1000;
-/** A bus that left your stop this long ago can still be the one you're on */
-const OTHER_DEPARTED_MS = 10 * 60 * 1000;
+/** How long a bus corridor congestion measurement is cached */
+const CONGESTION_CACHE_MS = 30 * 1000;
+/** Max straight-line distance from next stop to destination to consider walking off a jammed bus */
+const WALK_OFF_MAX_M = 2500;
+/** How long after the bus leaves leg.to before assuming you alighted when near the stop */
+const ALIGHT_CONFIRM_MS = 12 * 1000;
+/** Max fallback wait after leg.to departure if GPS is unavailable */
+const ALIGHT_TIMEOUT_MS = 30 * 1000;
 
 /** Future departure / arrival target */
 export interface JourneySchedule {
@@ -289,6 +331,8 @@ export interface JourneyState {
   bus: { progress: BusProgress; inSight: boolean } | null;
   /** Live GPS position of the active transit leg's vehicle, for RouteMap */
   vehicle: VehiclePosition | null;
+  /** The bus's own route from where it is to the stop it picks you up at */
+  busApproach: LatLon[] | null;
   /** Sightline for the current wait stop, for RouteMap */
   sightline: Sightline | null;
   /** True while waiting for a future "leave at" / "arrive by" departure time */
@@ -309,7 +353,13 @@ export interface JourneyState {
   /** When you're at the destination, with every stop on the way */
   arrival: number | null;
   /** A route that gets you to the next place earlier, to switch to */
-  suggestion: { pattern: TripPattern; savesMs: number } | null;
+  suggestion: {
+    pattern: TripPattern;
+    savesMs: number;
+    reason?: string | null;
+  } | null;
+  /** Live bus-only corridor congestion ahead on the active/upcoming bus ride */
+  congestion: CorridorCongestion | null;
   /** Other ways to the next place, the one that gets there first first */
   alternatives: TripPattern[];
   /** Why the route was changed without asking, like a missed bus */
@@ -337,11 +387,13 @@ const EMPTY: JourneyState = {
   isRiding: false,
   bus: null,
   vehicle: null,
+  busApproach: null,
   sightline: null,
   isWaitingToLeave: false,
   later: [],
   arrival: null,
   suggestion: null,
+  congestion: null,
   alternatives: [],
   notice: null,
   step: null,
@@ -367,8 +419,11 @@ function setState(next: Partial<JourneyState>) {
 
 // What's kept between checks, but not shown
 let needsPlan = false;
+let isReplanning = false;
 /** Where you were when the walk to the next bus was to start */
 let setOffFrom: Coordinates | null = null;
+/** When you actually started walking (for accurate adaptive walk speed) */
+let setOffAt: number | null = null;
 /** What was last said about a changed route, and when it was first seen */
 let noticeSeen: { notice: string; at: number } | null = null;
 let lastPlannedAt = 0;
@@ -376,6 +431,10 @@ let lastPlannedAt = 0;
 let unsureTicks = 0;
 /** When the bus you were waiting for was first seen to have left */
 let departedSeenAt: number | null = null;
+/** When the bus you were riding was first seen to have left leg.to */
+let alightDepartedAt: number | null = null;
+/** Consecutive checks confirming you stayed on past leg.to */
+let stayedOnTicks = 0;
 /**
  * What happened that you have to do something about, like a bus that left
  * without you. Said with a sound on the Lock Screen once the new route is
@@ -402,11 +461,28 @@ let needsRepick = false;
 let isRepicking = false;
 /** The stops of the buses in the plan, with their real times */
 const callsByJourney = new Map<string, TripCall[]>();
+/** The road each trip follows, decoded once, for the live bus map */
+const routesByJourney = new Map<string, LatLon[] | null>();
+const routeLoads = new Map<string, Promise<LatLon[] | null>>();
 let vehicle: VehiclePosition | null = null;
 /** Every bus out around, to find one you got on instead of the planned */
-let activeVehicles: { at: number; list: ActiveVehicle[] } | null = null;
-/** The other bus seen near you last, waited for to be sure it's the one */
-let otherMatch: { journeyId: string; at: number } | null = null;
+let activeVehicles: {
+  at: number;
+  codespace: string;
+  list: ActiveVehicle[];
+} | null = null;
+/** Recent fresh accurate GPS fixes for speed/heading & boarding inference */
+let userTrack: TrackPoint[] = [];
+/** Sliding-window multi-candidate vehicle matcher */
+const vehicleTracker = createVehicleTracker();
+/** Cached live bus-only corridor congestion */
+let congestionCache: {
+  key: string;
+  at: number;
+  value: CorridorCongestion;
+} | null = null;
+/** When the bus further ahead was last looked for, so it isn't every tick */
+let farBusFetch: { key: string; at: number } | null = null;
 /** The last trip you were seen waiting at a stop for */
 let lastAtStop: { journeyId: string; at: number } | null = null;
 /** The line and stops of other buses, for the one you got on */
@@ -419,12 +495,23 @@ const laterCache = new Map<string, TripPattern | null>();
 function resetProgress() {
   unsureTicks = 0;
   departedSeenAt = null;
+  alightDepartedAt = null;
+  stayedOnTicks = 0;
   vehicle = null;
-  otherMatch = null;
 }
 
-const isAccurate = (location: DeviceLocation) =>
-  location.accuracy <= MAX_ACCURACY_M;
+const isAccurate = (location: DeviceLocation, now = Date.now()) =>
+  isFreshAccurateLocation(location, now);
+
+/** Local YYYY-MM-DD operating date fallback when Entur omits serviceJourney.date */
+function todayLocalDate(now = Date.now()): string {
+  // Transit operating days roll over around 04:00 local time
+  const shifted = new Date(now - 4 * 60 * 60 * 1000);
+  const y = shifted.getFullYear();
+  const m = String(shifted.getMonth() + 1).padStart(2, "0");
+  const d = String(shifted.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 /**
  * Says `text` with a sound and a buzz on the Lock Screen, and in the
@@ -433,6 +520,36 @@ const isAccurate = (location: DeviceLocation) =>
 function alertAbout(text: string, body?: string) {
   if (alerted?.text === text && Date.now() - alerted.at < NOTICE_MS) return;
   pendingAlert = { text, at: Date.now(), body };
+}
+
+/**
+ * Says once that a bus without live data may have left, while keeping it as
+ * an option for the rest of the grace period. The alert is sent right away
+ * with its own body instead of waiting for a new route.
+ */
+function warnNoLiveMayHaveLeft(
+  line: string | null,
+  journeyId: string | null,
+  fromPosition: number | null,
+  progress: BusProgress,
+  now = Date.now(),
+) {
+  if (
+    !progress.noLive ||
+    fromPosition === null ||
+    now < progress.stop.expectedDeparture.getTime() ||
+    now >=
+      progress.stop.expectedDeparture.getTime() + NO_LIVE_GRACE_MS
+  ) {
+    return;
+  }
+  const key = `no-live-may-have-left:${state.journey?.id ?? ""}:${journeyId}:${fromPosition}`;
+  if (sentReminders.has(key)) return;
+  sentReminders.add(key);
+  alertAbout(
+    `Line ${line ?? "bus"} may have left`,
+    `No live tracking. Still following it for up to ${NO_LIVE_GRACE_MS / 60_000} min; other routes are still shown.`,
+  );
 }
 
 /** Not waited for longer than this for the new route, to say it */
@@ -499,6 +616,8 @@ function toActivityState(
     destination: journey.destination.name,
     arrival: arrival ? arrival / 1000 : null,
     inSight: step.inSight,
+    noLiveTracking: step.noLiveTracking,
+    mayHaveLeft: step.mayHaveLeft,
     progressStart: step.progress ? step.progress.start / 1000 : null,
     progressEnd: step.progress ? step.progress.end / 1000 : null,
     notice: suggestion
@@ -556,6 +675,9 @@ async function updateStep() {
     hasSetOff: state.hasSetOff,
     walkSpeed: getWalkSpeed(),
     historyNote: getHistoryNote(),
+    congestionNote: formatCongestionNote(state.congestion),
+    congestionExtraMs:
+      state.isRiding && state.congestion ? state.congestion.totalExtraMs : 0,
     problem:
       state.error ??
       (state.permission === "denied"
@@ -665,6 +787,7 @@ function noteSwitch(pattern: TripPattern, reason: string | null) {
  */
 function pickAlternatives(chosen: TripPattern, others: TripPattern[]) {
   const seen = new Set([routeKey(chosen)]);
+  const tightWays: TripPattern[] = [];
   const otherWays: TripPattern[] = [];
   const sameWays: TripPattern[] = [];
   for (const other of others) {
@@ -673,11 +796,14 @@ function pickAlternatives(chosen: TripPattern, others: TripPattern[]) {
       sameWays.push(other);
     } else {
       seen.add(key);
-      otherWays.push(other);
+      if (other.legs.some((leg) => leg.tightMs)) tightWays.push(other);
+      else otherWays.push(other);
     }
   }
-  return [...otherWays, ...sameWays]
-    .slice(0, MAX_ALTERNATIVES)
+  // A tight way is there to be seen, so it gets one place more than the rest
+  const limit = MAX_ALTERNATIVES + (tightWays.length > 0 ? 1 : 0);
+  return [...tightWays, ...otherWays, ...sameWays]
+    .slice(0, limit)
     .sort((a, b) => a.end - b.end);
 }
 
@@ -697,6 +823,31 @@ function adopt(pattern: TripPattern, isRiding: boolean) {
   ) {
     legIndex++;
   }
+  // If we were already waiting at the stop for this exact bus, don't regress
+  // back to a leading walk leg during a 30s replan if GPS drifted or went coarse.
+  if (
+    !state.isWaitingToLeave &&
+    !isRiding &&
+    previous &&
+    isTransit(previous) &&
+    !isTransit(pattern.legs[legIndex])
+  ) {
+    const sameIdx = pattern.legs.findIndex(
+      (leg, idx) => idx >= legIndex && leg.journeyId === previous.journeyId,
+    );
+    const onlyWalksBefore =
+      sameIdx > legIndex &&
+      pattern.legs
+        .slice(legIndex, sameIdx)
+        .every((leg) => !isTransit(leg) && !leg.rented);
+    const stillAtOrUnknown =
+      !location ||
+      !isAccurate(location) ||
+      metresBetween(location, previous.from) <= OTHER_BOARD_M;
+    if (onlyWalksBefore && stillAtOrUnknown) {
+      legIndex = sameIdx;
+    }
+  }
   const first = pattern.legs[legIndex];
   const sameJourney = previous?.journeyId === first?.journeyId;
   if (!sameJourney) resetProgress();
@@ -711,7 +862,9 @@ function adopt(pattern: TripPattern, isRiding: boolean) {
     ),
     bus: sameJourney ? state.bus : null,
     vehicle: sameJourney ? state.vehicle : null,
+    busApproach: sameJourney ? state.busApproach : null,
     sightline: sameJourney ? state.sightline : null,
+    congestion: sameJourney ? state.congestion : null,
   });
 }
 
@@ -731,6 +884,36 @@ function loadSightline(leg: TripLeg, calls: TripCall[]) {
       .catch(() => sightlines.delete(key));
   }
   return known && known !== "working" ? known : null;
+}
+
+/** Gets the road a trip follows, decoded once and kept for its whole run */
+function loadRoute(journeyId: string): Promise<LatLon[] | null> {
+  if (routesByJourney.has(journeyId)) {
+    return Promise.resolve(routesByJourney.get(journeyId) ?? null);
+  }
+  const loading = routeLoads.get(journeyId);
+  if (loading) return loading;
+  const load = fetchRoute(journeyId)
+    .then((encoded) => {
+      const route = encoded ? decodePolyline(encoded) : null;
+      routesByJourney.set(journeyId, route);
+      return route;
+    })
+    .catch(() => null)
+    .finally(() => routeLoads.delete(journeyId));
+  routeLoads.set(journeyId, load);
+  return load;
+}
+
+/** Where the bus is going before it gets to the stop you board at */
+function getApproach(
+  route: LatLon[] | null,
+  calls: TripCall[],
+  stopPosition: number,
+  bus: VehiclePosition | null,
+) {
+  if (!route || !bus) return null;
+  return getBusApproachPath(route, calls, stopPosition, bus);
 }
 
 function isBusInSight(
@@ -759,7 +942,9 @@ function breakPlan(notice: string) {
     isRiding: false,
     bus: null,
     vehicle: null,
+    busApproach: null,
     sightline: null,
+    congestion: null,
     notice,
   });
   needsPlan = true;
@@ -768,14 +953,108 @@ function breakPlan(notice: string) {
 }
 
 /**
+ * Fetches or reuses live bus-only corridor congestion for `calls` between
+ * `fromPosition` and `toPosition`. Returns null on failure or when clear.
+ */
+async function getCorridorCongestion(
+  journeyId: string,
+  calls: TripCall[],
+  fromPosition: number,
+  toPosition: number,
+  now: number,
+): Promise<CorridorCongestion | null> {
+  if (toPosition <= fromPosition) return null;
+  const key = `${journeyId}:${fromPosition}:${toPosition}`;
+  if (congestionCache && congestionCache.key === key && now - congestionCache.at < CONGESTION_CACHE_MS) {
+    return congestionCache.value.totalExtraMs >= MIN_CONGESTION_MS
+      ? congestionCache.value
+      : null;
+  }
+  const upcoming = calls
+    .filter(
+      (call) =>
+        call.position >= fromPosition &&
+        call.position <= toPosition &&
+        !call.cancelled,
+    )
+    .sort((a, b) => a.position - b.position);
+  if (upcoming.length < 2) return null;
+
+  const quayIds = upcoming.map((call) => call.quayId);
+  const quayCalls = await fetchQuayCalls(
+    quayIds,
+    now - 25 * 60 * 1000,
+    30 * 60,
+  ).catch(() => null);
+  if (!quayCalls) return null;
+
+  const activeJourneyIds = activeVehicles
+    ? new Set(activeVehicles.list.map((v) => v.journeyId))
+    : undefined;
+  const value = estimateCorridorCongestion({
+    calls,
+    fromPosition,
+    toPosition,
+    ownJourneyId: journeyId,
+    quayCalls,
+    activeJourneyIds,
+    now,
+  });
+  congestionCache = { key, at: now, value };
+  return value.totalExtraMs >= MIN_CONGESTION_MS ? value : null;
+}
+
+/**
+ * Runs the multi-candidate motion-aware vehicle matcher to detect when the
+ * user boarded a bus (planned or different) from ANY state — walking, waiting,
+ * falsely riding the wrong bus, or after a broken plan.
+ */
+async function matchActiveVehicles(
+  location: DeviceLocation,
+  planned: TripLeg | null,
+  currentRidingJourneyId: string | null,
+  now: number,
+) {
+  const codespace = planned?.journeyId?.split(":")[0] ?? "ATB";
+  const vehicles = await getActiveVehicles(codespace, now);
+  return updateVehicleTracker(vehicleTracker, vehicles, userTrack, now, {
+    plannedJourneyId: planned?.journeyId ?? null,
+    currentRidingJourneyId,
+    fallbackDate: planned?.date ?? todayLocalDate(now),
+  });
+}
+
+/**
  * Moves on through the plan: walks that are done, the bus you've got on,
- * the stop you've got off at. Also notices a bus that left without you.
+ * the stop you've got off at. Also notices a bus that left without you, or
+ * another bus you actually boarded (even while on a walk leg or falsely locked
+ * onto the planned bus).
  */
 async function advance(location: DeviceLocation) {
+  const now = Date.now();
   const plan = state.plan;
-  if (!plan) return;
+  const accurate = isAccurate(location, now);
+  const motion = analyzeMotion(userTrack, now);
+
+  // Even when plan is null (e.g. right after breakPlan), if you're moving at
+  // transit speed, detect which bus you're on so replanning uses its next stop.
+  if (!plan) {
+    if (!rideOn && accurate && motion.isTransitSpeed) {
+      const match = await matchActiveVehicles(location, null, null, now);
+      if (state.plan !== null) return;
+      for (const candidate of match.candidates.slice(0, 3)) {
+        const other = await buildOtherRide(candidate, location, motion, null, now);
+        if (state.plan !== null) return;
+        if (other) {
+          adoptOtherRide(null, other);
+          return;
+        }
+      }
+    }
+    return;
+  }
+
   let { legIndex } = state;
-  const accurate = isAccurate(location);
 
   while (
     accurate &&
@@ -783,32 +1062,88 @@ async function advance(location: DeviceLocation) {
     !isTransit(plan.legs[legIndex]) &&
     metresBetween(location, plan.legs[legIndex].to) < LEG_DONE_M
   ) {
-    // Record completed walking leg for adaptive walk speed learning
+    // Record completed walking leg for adaptive walk speed learning using actual walking time
     const finishedLeg = plan.legs[legIndex];
-    if (!finishedLeg.rented && state.journey) {
+    if (!finishedLeg.rented && state.journey && state.hasSetOff) {
       const walkActivity = state.journey.activities.at(-1);
-      if (walkActivity?.kind === "walk") {
-        recordWalkSample(finishedLeg.distance, Date.now() - walkActivity.start);
+      const startedWalkAt =
+        setOffAt ?? (walkActivity?.kind === "walk" ? walkActivity.start : null);
+      if (startedWalkAt !== null) {
+        recordWalkSample(finishedLeg.distance, now - startedWalkAt);
       }
     }
+    setOffAt = null;
     legIndex++;
   }
   if (legIndex !== state.legIndex) {
     resetProgress();
-    setState({ legIndex, bus: null, vehicle: null, sightline: null });
+    setState({
+      legIndex,
+      bus: null,
+      vehicle: null,
+      busApproach: null,
+      sightline: null,
+      congestion: null,
+    });
   }
   const leg = plan.legs[legIndex];
   if (!isTransit(leg)) {
+    // Moving at bus speed while the plan still thinks we're walking (e.g.
+    // boarded from another platform or different stop >40m away)!
+    // Skip for rented bikes/scooters unless clearly faster than e-scooter cap.
+    const checkWhileWalking =
+      accurate &&
+      motion.isTransitSpeed &&
+      (!leg.rented || motion.speedMps >= 7.5);
+    if (checkWhileWalking) {
+      const upcomingBus = plan.legs.slice(legIndex + 1).find(isTransit) ?? null;
+      const match = await matchActiveVehicles(location, upcomingBus, null, now);
+      if (state.plan !== plan || state.legIndex !== legIndex) return;
+      for (const candidate of match.candidates.slice(0, 3)) {
+        // If we actually boarded the upcoming planned bus early, jump straight to riding it
+        if (upcomingBus && candidate.journeyId === upcomingBus.journeyId) {
+          const busIdx = plan.legs.indexOf(upcomingBus);
+          if (busIdx >= 0) {
+            resetProgress();
+            vehicle = candidate.vehicle;
+            setState({
+              legIndex: busIdx,
+              isRiding: true,
+              bus: null,
+              vehicle: candidate.vehicle,
+              busApproach: null,
+              sightline: null,
+              notice: null,
+            });
+            needsPlan = true;
+            return;
+          }
+        }
+        const other = await buildOtherRide(
+          candidate,
+          location,
+          motion,
+          upcomingBus,
+          now,
+        );
+        if (state.plan !== plan || state.legIndex !== legIndex) return;
+        if (other) {
+          adoptOtherRide(upcomingBus, other);
+          return;
+        }
+      }
+    }
     await watchBusAhead(plan, legIndex, location);
     return;
   }
   if (!leg.journeyId || !leg.date) return;
   if (leg.fromPosition === null || leg.toPosition === null) return;
 
-  const [calls, bus] = await Promise.all([
+  const [calls, bus, route] = await Promise.all([
     fetchTrip(leg.journeyId, leg.date),
     // The stop times are enough without it
     fetchVehicle(leg.journeyId, leg.date).catch(() => null),
+    loadRoute(leg.journeyId),
   ]);
   // The plan may have changed in the meantime
   if (state.plan !== plan || state.legIndex !== legIndex) return;
@@ -819,87 +1154,193 @@ async function advance(location: DeviceLocation) {
   if (!state.isRiding) {
     const progress = getBusProgress(calls, leg.fromPosition, bus);
     if (!progress) return;
-    const now = Date.now();
+    const checkNow = Date.now();
+    warnNoLiveMayHaveLeft(
+      leg.line,
+      leg.journeyId,
+      leg.fromPosition,
+      progress,
+      checkNow,
+    );
     if (accurate && metresBetween(location, leg.from) <= ARRIVED_M) {
-      lastAtStop = { journeyId: leg.journeyId, at: now };
+      lastAtStop = { journeyId: leg.journeyId, at: checkNow };
     }
-    // Far enough from the stop that you may be on another bus
+    // Far enough from the stop that you may be on a bus (planned or other)
     const leftStop =
       accurate && metresBetween(location, leg.from) > OTHER_BOARD_M;
     const movedFromStop =
       leftStop &&
-      lastAtStop?.journeyId === leg.journeyId &&
-      now - lastAtStop.at < AT_STOP_RECENT_MS;
+      ((lastAtStop?.journeyId === leg.journeyId &&
+        checkNow - lastAtStop.at < AT_STOP_RECENT_MS) ||
+        motion.isTransitSpeed);
     if (progress.status === "cancelled") {
       breakPlan(`Line ${leg.line} is cancelled`);
       return;
     }
+
+    // Run multi-candidate vehicle matcher whenever moving away from stop,
+    // moving at transit speed, or planned bus has departed.
+    const shouldMatchVehicles =
+      accurate &&
+      (motion.isTransitSpeed ||
+        movedFromStop ||
+        (progress.status === "departed" && leftStop));
+    const match = shouldMatchVehicles
+      ? await matchActiveVehicles(location, leg, null, checkNow)
+      : null;
+    if (state.plan !== plan || state.legIndex !== legIndex) return;
+
+    // If the vehicle matcher already confirmed a DIFFERENT bus with strong
+    // correlation before/at departure, adopt it instead of falsely locking onto
+    // the planned bus.
+    const confirmedOther =
+      match?.best && match.best.journeyId !== leg.journeyId
+        ? match.candidates.filter((c) => c.journeyId !== leg.journeyId)
+        : [];
+    const confirmedPlanned =
+      match?.best && match.best.journeyId === leg.journeyId ? match.best : null;
+
     if (progress.status === "departed") {
       // On it when you've left the stop along with it. Still at the stop,
-      // or somewhere the bus isn't, it left without you. Its GPS can be
-      // minutes old, and is only trusted for that when it's new.
+      // or walking away on foot, it left without you.
       const isBusFresh =
-        !!bus && Date.now() - bus.updatedAt.getTime() < FRESH_BUS_MS;
+        !!bus && checkNow - bus.updatedAt.getTime() < FRESH_BUS_MS;
       const farFromStop =
         accurate && metresBetween(location, leg.from) > BOARDED_M;
       const nearBus =
         isBusFresh && bus ? metresBetween(location, bus) < ON_BUS_M : null;
-      // When bus GPS is missing, also verify user moved closer to the destination stop
-      // rather than walking away in the opposite direction
+      // When bus GPS is missing/stale, require either transit speed or clear
+      // progress toward destination (not slow walking) so walking after missing
+      // a bus doesn't falsely mark you as riding it.
       const movingTowardDest =
         metresBetween(location, leg.to) <
         metresBetween(leg.from, leg.to) - BOARDED_M / 2;
+      const plausibleWithoutGps =
+        (motion.isTransitSpeed && movingTowardDest) ||
+        (motion.isTransitSpeed && metresBetween(location, leg.from) > 150);
+
+      // If another bus decisively beat the planned bus in the matcher, check it first!
+      if (
+        confirmedOther.length > 0 &&
+        (!nearBus ||
+          (bus &&
+            confirmedOther[0].medianDistance + 70 <
+              metresBetween(location, bus)))
+      ) {
+        for (const candidate of confirmedOther.slice(0, 3)) {
+          const other = await buildOtherRide(
+            candidate,
+            location,
+            motion,
+            leg,
+            checkNow,
+          );
+          if (state.plan !== plan || state.legIndex !== legIndex) return;
+          if (other) {
+            adoptOtherRide(leg, other);
+            return;
+          }
+        }
+      }
+
       const isOnIt =
-        farFromStop && (nearBus !== null ? nearBus : movingTowardDest);
+        !!confirmedPlanned ||
+        (farFromStop &&
+          (nearBus !== null ? nearBus : plausibleWithoutGps));
       if (isOnIt) {
         unsureTicks = 0;
+        departedSeenAt = null;
         setState({
           isRiding: true,
           bus: null,
           vehicle: bus,
+          busApproach: null,
           sightline: null,
           notice: null,
         });
         needsPlan = true;
         return;
       }
-      // Another line may have come first, and you got on it. The bus planned
-      // for leaving without you is reason enough to look, also if you were
-      // already away from the stop when this check first ran.
-      if (leftStop) {
-        const other = await findOtherRide(leg, location, Date.now());
+
+      if (confirmedOther.length > 0) {
+        for (const candidate of confirmedOther.slice(0, 3)) {
+          const other = await buildOtherRide(
+            candidate,
+            location,
+            motion,
+            leg,
+            checkNow,
+          );
+          if (state.plan !== plan || state.legIndex !== legIndex) return;
+          if (other) {
+            adoptOtherRide(leg, other);
+            return;
+          }
+        }
+      }
+
+      // Counted from when it really left, which is often known some seconds
+      // after. Only guessed from the timetable, it's waited for longer.
+      departedSeenAt ??= checkNow;
+      const departedAt =
+        getDepartedAt(calls, leg.fromPosition) ?? departedSeenAt;
+      const isSure = progress.noLive
+        ? true
+        : progress.realtime
+          ? ++unsureTicks >= LEFT_SURE_TICKS &&
+            checkNow - departedAt >= LEFT_SURE_MS
+          : ++unsureTicks >= SURE_TICKS;
+      // Give the vehicle tracker a moment to confirm if we're clearly moving on another bus
+      const hasPendingOtherMatch =
+        motion.isTransitSpeed &&
+        Array.from(vehicleTracker.observations.keys()).some(
+          (id) => id !== leg.journeyId,
+        );
+      if (isSure && !hasPendingOtherMatch) {
+        breakPlan(`Line ${leg.line} left without you`);
+      }
+      return;
+    }
+
+    // Even BEFORE Entur flips status to "departed":
+    // 1) If our matcher confirmed we're moving at transit speed on the PLANNED bus, mark riding!
+    if (confirmedPlanned && motion.isTransitSpeed) {
+      unsureTicks = 0;
+      departedSeenAt = null;
+      setState({
+        isRiding: true,
+        bus: null,
+        vehicle: bus ?? confirmedPlanned.vehicle,
+        busApproach: null,
+        sightline: null,
+        notice: null,
+      });
+      needsPlan = true;
+      return;
+    }
+    // 2) If our matcher confirmed we boarded a DIFFERENT bus, adopt it!
+    if (confirmedOther.length > 0 && (movedFromStop || motion.isTransitSpeed)) {
+      for (const candidate of confirmedOther.slice(0, 3)) {
+        const other = await buildOtherRide(
+          candidate,
+          location,
+          motion,
+          leg,
+          checkNow,
+        );
         if (state.plan !== plan || state.legIndex !== legIndex) return;
         if (other) {
           adoptOtherRide(leg, other);
           return;
         }
       }
-      // Counted from when it really left, which is often known some seconds
-      // after. Only guessed from the timetable, it's waited for longer.
-      departedSeenAt ??= Date.now();
-      const departedAt =
-        getDepartedAt(calls, leg.fromPosition) ?? departedSeenAt;
-      const isSure = progress.realtime
-        ? ++unsureTicks >= LEFT_SURE_TICKS &&
-          Date.now() - departedAt >= LEFT_SURE_MS
-        : ++unsureTicks >= SURE_TICKS;
-      // Waiting another moment for the bus you may have got on instead
-      if (isSure && !otherMatch) breakPlan(`Line ${leg.line} left without you`);
-      return;
     }
-    // While the planned bus isn't here, another one may have come first
-    if (movedFromStop) {
-      const other = await findOtherRide(leg, location, Date.now());
-      if (state.plan !== plan || state.legIndex !== legIndex) return;
-      if (other) {
-        adoptOtherRide(leg, other);
-        return;
-      }
-    }
+
     const sightline = loadSightline(leg, calls);
     setState({
       bus: { progress, inSight: isBusInSight(sightline, progress, bus) },
       vehicle: bus,
+      busApproach: getApproach(route, calls, leg.fromPosition, bus),
       sightline,
     });
     return;
@@ -908,7 +1349,74 @@ async function advance(location: DeviceLocation) {
   // On the bus, on the way to where you get off
   const progress = getBusProgress(calls, leg.toPosition, bus);
   if (!progress) return;
-  setState({ bus: { progress, inSight: false }, vehicle: bus });
+  setState({
+    bus: { progress, inSight: false },
+    vehicle: bus,
+    busApproach: null,
+  });
+
+  // Check if we were falsely locked onto the wrong bus! Run vehicle matcher
+  // whenever our bus has no GPS, is diverging (>180m), or we're at transit speed
+  // with another candidate being tracked.
+  const checkNow = Date.now();
+  const distToCurrentBus =
+    accurate && bus ? metresBetween(location, bus) : null;
+  const shouldVerifyRide =
+    accurate &&
+    (distToCurrentBus === null ||
+      distToCurrentBus > 180 ||
+      (motion.isTransitSpeed && vehicleTracker.observations.size > 0));
+  if (shouldVerifyRide) {
+    const match = await matchActiveVehicles(
+      location,
+      leg,
+      leg.journeyId,
+      checkNow,
+    );
+    if (state.plan !== plan || state.legIndex !== legIndex) return;
+    const betterBus = shouldSwitchRidingBus(match, leg.journeyId);
+    if (betterBus) {
+      const other = await buildOtherRide(
+        betterBus,
+        location,
+        motion,
+        leg,
+        checkNow,
+      );
+      if (state.plan !== plan || state.legIndex !== legIndex) return;
+      if (other) {
+        adoptOtherRide(leg, other);
+        return;
+      }
+    }
+  }
+
+  // Refresh bus-only corridor congestion ahead on the active ride (cached 30s)
+  const currentPos = Math.max(
+    progress.lastPassed?.position ?? leg.fromPosition,
+    leg.fromPosition,
+  );
+  if (currentPos < leg.toPosition) {
+    const congestion = await getCorridorCongestion(
+      leg.journeyId,
+      calls,
+      currentPos,
+      leg.toPosition,
+      checkNow,
+    );
+    if (state.plan !== plan || state.legIndex !== legIndex) return;
+    if (congestion !== state.congestion) {
+      const prevExtra = state.congestion?.totalExtraMs ?? 0;
+      const nextExtra = congestion?.totalExtraMs ?? 0;
+      setState({ congestion });
+      // Trigger an immediate replan if new significant congestion just appeared
+      if (nextExtra >= MIN_CONGESTION_MS && Math.abs(nextExtra - prevExtra) >= 60_000) {
+        needsPlan = true;
+      }
+    }
+  } else if (state.congestion !== null) {
+    setState({ congestion: null });
+  }
 
   // Proactive alighting reminder 1 stop before getting off
   if (
@@ -930,6 +1438,8 @@ async function advance(location: DeviceLocation) {
   const isTerminus = calls.at(-1)?.position === leg.toPosition;
 
   if (progress.status === "here") {
+    alightDepartedAt = null;
+    stayedOnTicks = 0;
     // Only exit riding immediately at the terminus, or once user clearly walked
     // away from the stopped bus; otherwise stay in `isRiding` so "stayed on past
     // your stop" still triggers if the bus departs with you still onboard.
@@ -937,7 +1447,8 @@ async function advance(location: DeviceLocation) {
       accurate &&
       !!bus &&
       metresBetween(location, bus) > ALIGHTED_FROM_BUS_M &&
-      metresBetween(location, leg.to) <= LEFT_M;
+      metresBetween(location, leg.to) <= LEFT_M &&
+      !motion.isTransitSpeed;
     if (isTerminus || walkedAwayFromBus) {
       const isLast = legIndex === plan.legs.length - 1;
       resetProgress();
@@ -945,6 +1456,8 @@ async function advance(location: DeviceLocation) {
         isRiding: false,
         bus: null,
         vehicle: null,
+        busApproach: null,
+        congestion: null,
         legIndex: isLast ? legIndex : legIndex + 1,
       });
       needsPlan = true;
@@ -954,33 +1467,82 @@ async function advance(location: DeviceLocation) {
 
   if (progress.status === "departed") {
     const isLast = legIndex === plan.legs.length - 1;
+    alightDepartedAt ??= checkNow;
+    const sinceDepartedMs = checkNow - alightDepartedAt;
     const isBusFresh =
-      !!bus && Date.now() - bus.updatedAt.getTime() < FRESH_BUS_MS;
-    const stayedOn =
+      !!bus && checkNow - bus.updatedAt.getTime() < FRESH_BUS_MS;
+    const distFromStop = metresBetween(location, leg.to);
+    const distFromBus = bus ? metresBetween(location, bus) : null;
+    const nearBus =
+      isBusFresh && distFromBus !== null ? distFromBus < ON_BUS_M : null;
+
+    // Clearly still on the bus past leg.to: far past the stop AND moving with
+    // the bus (near fresh bus GPS or at transit speed), confirmed across 2 ticks
+    // or clearly far past (>250m) so a slow walk away doesn't false-trigger.
+    const looksStayedOn =
       accurate &&
-      metresBetween(location, leg.to) > LEFT_M &&
-      (!isBusFresh || !bus || metresBetween(location, bus) < ON_BUS_M);
-    if (stayedOn) {
-      // Still on it, so it's planned from the stops it gets to next
-      alertAbout(`You stayed on past ${leg.to.name}`);
-      setState({
-        plan: null,
-        vehicle: bus,
-        notice: `You stayed on past ${leg.to.name}`,
-      });
-      rideOn = leg;
-      needsPlan = true;
+      distFromStop > LEFT_M &&
+      (nearBus === true ||
+        motion.isTransitSpeed ||
+        (nearBus === null && distFromStop > 250));
+    if (looksStayedOn) {
+      stayedOnTicks++;
+      if (stayedOnTicks >= 2 || distFromStop > 250) {
+        // Still on it, so it's planned from the stops it gets to next
+        alertAbout(`You stayed on past ${leg.to.name}`);
+        alightDepartedAt = null;
+        stayedOnTicks = 0;
+        setState({
+          plan: null,
+          vehicle: bus,
+          busApproach: null,
+          congestion: null,
+          notice: `You stayed on past ${leg.to.name}`,
+        });
+        rideOn = leg;
+        needsPlan = true;
+        return;
+      }
       return;
     }
-    resetProgress();
-    setState({
-      isRiding: false,
-      bus: null,
-      vehicle: null,
-      legIndex: isLast ? legIndex : legIndex + 1,
-    });
-    needsPlan = true;
-  } else if (accurate && bus && metresBetween(location, bus) > OFF_BUS_M) {
+    stayedOnTicks = 0;
+
+    // Clearly got off at leg.to: don't immediately exit on tick 1 when the bus
+    // is only 50-100m past leg.to! Wait until the bus has pulled away from us,
+    // or we stayed near leg.to at walking speed for ALIGHT_CONFIRM_MS.
+    const busPulledAway =
+      accurate &&
+      isBusFresh &&
+      distFromBus !== null &&
+      ((distFromStop <= LEFT_M && distFromBus > ALIGHTED_FROM_BUS_M) ||
+        distFromBus > OFF_BUS_M);
+    const lingeredAtStop =
+      accurate &&
+      distFromStop <= LEFT_M &&
+      !motion.isTransitSpeed &&
+      sinceDepartedMs >= ALIGHT_CONFIRM_MS;
+    const timedOut = sinceDepartedMs >= ALIGHT_TIMEOUT_MS;
+
+    if (isTerminus || busPulledAway || lingeredAtStop || timedOut) {
+      resetProgress();
+      setState({
+        isRiding: false,
+        bus: null,
+        vehicle: null,
+        busApproach: null,
+        congestion: null,
+        legIndex: isLast ? legIndex : legIndex + 1,
+      });
+      needsPlan = true;
+    }
+    return;
+  } else if (
+    accurate &&
+    bus &&
+    checkNow - bus.updatedAt.getTime() < FRESH_BUS_MS &&
+    metresBetween(location, bus) > OFF_BUS_M &&
+    !motion.isTransitSpeed
+  ) {
     if (++unsureTicks >= SURE_TICKS) breakPlan("You got off early");
   } else {
     unsureTicks = 0;
@@ -988,10 +1550,11 @@ async function advance(location: DeviceLocation) {
 }
 
 /**
- * While you walk to the stop, the bus you're to take from it is followed
- * when it's soon there, so a bus that leaves before you get there, or is
- * cancelled, is noticed right away. Its times also make the plan's guess
- * of whether you make it right.
+ * While you walk to the stop, the bus you're to take from it is followed so
+ * its live position and road to the stop can be shown. When it's soon there,
+ * it's watched closely too, so a bus that leaves before you get there, or is
+ * cancelled, is noticed right away. Its times also make the plan's guess of
+ * whether you make it right.
  */
 async function watchBusAhead(
   plan: TripPattern,
@@ -1000,12 +1563,24 @@ async function watchBusAhead(
 ) {
   const ahead = plan.legs.slice(legIndex + 1).find(isTransit);
   if (!ahead?.journeyId || !ahead.date || ahead.fromPosition === null) return;
-  if (ahead.start - Date.now() > WATCH_AHEAD_MS) return;
-  const [calls, bus] = await Promise.all([
+  const msAhead = ahead.start - Date.now();
+  if (msAhead > LIVE_BUS_AHEAD_MS) return;
+  const isSoon = msAhead <= WATCH_AHEAD_MS;
+  const fetchKey = `${ahead.journeyId}/${ahead.fromPosition}`;
+  if (
+    !isSoon &&
+    farBusFetch?.key === fetchKey &&
+    Date.now() - farBusFetch.at < FAR_BUS_REFRESH_MS
+  ) {
+    return;
+  }
+  if (!isSoon) farBusFetch = { key: fetchKey, at: Date.now() };
+  const [calls, bus, route] = await Promise.all([
     fetchTrip(ahead.journeyId, ahead.date),
     // Its position says when it's at the stop before yours, before the
     // stop times do
     fetchVehicle(ahead.journeyId, ahead.date).catch(() => null),
+    loadRoute(ahead.journeyId),
   ]);
   // The plan may have changed in the meantime
   if (state.plan !== plan || state.legIndex !== legIndex) return;
@@ -1013,24 +1588,34 @@ async function watchBusAhead(
   noteCalls(ahead.journeyId, calls);
   const progress = getBusProgress(calls, ahead.fromPosition, bus);
   if (!progress) return;
+  warnNoLiveMayHaveLeft(
+    ahead.line,
+    ahead.journeyId,
+    ahead.fromPosition,
+    progress,
+  );
   // Also while walking, the Lock Screen can show where the bus is, and
   // whether it can already be seen from the stop.
   const sightline = loadSightline(ahead, calls);
   setState({
     bus: { progress, inSight: isBusInSight(sightline, progress, bus) },
     vehicle: bus,
+    busApproach: getApproach(route, calls, ahead.fromPosition, bus),
     sightline,
   });
   if (progress?.status === "cancelled") {
     breakPlan(`Line ${ahead.line} is cancelled`);
     return;
   }
-  // Only when it's known to have left, not guessed from the timetable. Close
-  // to the stop you may have got on as the GPS is behind, which is seen
-  // once you're at it.
+  if (!isSoon) {
+    unsureTicks = 0;
+    return;
+  }
+  // A bus without live data only counts as gone after its grace period.
+  // Close to the stop you may have got on as the GPS is behind, which is
+  // seen once you're at it.
   if (
     progress?.status !== "departed" ||
-    !progress.realtime ||
     metresBetween(location, ahead.from) < BOARDED_M
   ) {
     unsureTicks = 0;
@@ -1041,22 +1626,45 @@ async function watchBusAhead(
   }
 }
 
-/** Every bus the operator has out, reused for a few seconds */
+/** Every bus the operator has out, reused for a few seconds. Never caches transient errors as []. */
 async function getActiveVehicles(codespace: string, now: number) {
-  if (activeVehicles && now - activeVehicles.at < OTHER_VEHICLES_MS) {
+  if (
+    activeVehicles &&
+    activeVehicles.codespace === codespace &&
+    now - activeVehicles.at < OTHER_VEHICLES_MS
+  ) {
     return activeVehicles.list;
   }
-  const list = await fetchActiveVehicles(codespace).catch(() => []);
-  activeVehicles = { at: now, list };
-  return list;
+  try {
+    const spaces = codespace === "ATB" ? ["ATB"] : ["ATB", codespace];
+    const lists = await Promise.all(
+      spaces.map((space) => fetchActiveVehicles(space).catch(() => null)),
+    );
+    const merged = lists.flatMap((list) => list ?? []);
+    if (merged.length > 0 || lists.some((list) => list !== null)) {
+      activeVehicles = { at: now, codespace, list: merged };
+      return merged;
+    }
+  } catch {
+    // Fall through to cached list below
+  }
+  return activeVehicles?.list ?? [];
 }
 
-/** The stop on another trip that's the one you got on at */
+/**
+ * Finds the most plausible boarding stop on another bus trip:
+ * 1) Planned quay/stop if within 150m,
+ * 2) Stop near where the user's motion started (covers boarding at a different stop),
+ * 3) Stop the bus most recently passed (fallback when already mid-ride).
+ */
 function findBoardingCall(
   calls: TripCall[],
-  from: TripLeg["from"],
+  plannedFrom: TripLeg["from"] | null,
+  motionOrigin: Coordinates | null,
+  vehiclePos: number,
   now: number,
-) {
+): TripCall | null {
+  if (calls.length < 2) return null;
   const departureTime = (call: TripCall) =>
     (call.actualDeparture ?? call.expectedDeparture).getTime();
   const closestInTime = (list: TripCall[]) =>
@@ -1065,21 +1673,41 @@ function findBoardingCall(
         ? call
         : best,
     );
-  if (from.quayId) {
-    const exact = calls.filter((call) => call.quayId === from.quayId);
+
+  const validBeforeLast = calls.slice(0, -1);
+
+  if (plannedFrom?.quayId) {
+    const exact = validBeforeLast.filter(
+      (call) => call.quayId === plannedFrom.quayId,
+    );
     if (exact.length > 0) return closestInTime(exact);
   }
-  let best: { call: TripCall; distance: number } | null = null;
-  for (const call of calls) {
-    if (call.latitude === null || call.longitude === null) continue;
-    const distance = metresBetween(from, {
-      latitude: call.latitude,
-      longitude: call.longitude,
-    });
-    if (distance > LEFT_M) continue;
-    if (!best || distance < best.distance) best = { call, distance };
+
+  const anchors = [plannedFrom, motionOrigin].filter(
+    (pt): pt is Coordinates => pt !== null,
+  );
+  for (const anchor of anchors) {
+    let best: { call: TripCall; distance: number } | null = null;
+    for (const call of validBeforeLast) {
+      if (call.latitude === null || call.longitude === null) continue;
+      const distance = metresBetween(anchor, {
+        latitude: call.latitude,
+        longitude: call.longitude,
+      });
+      if (distance > 250) continue;
+      if (!best || distance < best.distance) best = { call, distance };
+    }
+    if (best) return best.call;
   }
-  return best?.call ?? null;
+
+  // Fallback: the stop the vehicle most recently passed (or is at)
+  if (vehiclePos >= 0) {
+    const atOrBefore = validBeforeLast
+      .filter((call) => call.position <= vehiclePos)
+      .at(-1);
+    if (atOrBefore) return atOrBefore;
+  }
+  return validBeforeLast[0] ?? null;
 }
 
 interface OtherRide {
@@ -1088,73 +1716,50 @@ interface OtherRide {
   calls: TripCall[];
 }
 
-/**
- * The bus you got on instead of the planned one, once the same bus has been
- * near you for a moment. Used while waiting at its stop, before the planned
- * bus has left without you.
- */
-async function findOtherRide(
-  planned: TripLeg,
-  location: DeviceLocation,
+/** Builds an `OtherRide` from a confirmed vehicle matcher candidate or manual pick */
+async function buildOtherRide(
+  candidate: Pick<VehicleCandidate, "journeyId" | "date" | "vehicle">,
+  location: Coordinates,
+  motion: ReturnType<typeof analyzeMotion>,
+  planned: TripLeg | null,
   now: number,
 ): Promise<OtherRide | null> {
-  if (!planned.journeyId) return null;
-  const codespace = planned.journeyId.split(":")[0];
-  const vehicles = await getActiveVehicles(codespace, now);
-  const match = findBoardedVehicle(vehicles, location, now, {
-    excludeJourneyId: planned.journeyId,
-  });
-  if (!match) {
-    otherMatch = null;
-    return null;
-  }
-  const { vehicle } = match;
-  const previous = otherMatch;
-  if (previous?.journeyId !== vehicle.journeyId) {
-    otherMatch = { journeyId: vehicle.journeyId, at: now };
-    return null;
-  }
-  // The same bus staying near you, not one that just drove past
-  if (now - previous.at < OTHER_CONFIRM_MS) return null;
-  if (!vehicle.date) {
-    otherMatch = null;
-    return null;
-  }
+  const { vehicle: bus } = candidate;
+  const date = candidate.date || todayLocalDate(now);
 
-  let info = otherCalls.get(vehicle.journeyId);
+  let info = otherCalls.get(bus.journeyId);
   if (info === undefined) {
-    info = await fetchTripInfo(vehicle.journeyId, vehicle.date).catch(
-      () => null,
-    );
+    info = await fetchTripInfo(bus.journeyId, date).catch(() => null);
     if (otherCalls.size > 20) otherCalls.clear();
-    otherCalls.set(vehicle.journeyId, info);
+    // Only cache non-null responses so transient network failures can retry
+    if (info) otherCalls.set(bus.journeyId, info);
   }
-  if (!info) {
-    otherMatch = null;
-    return null;
-  }
+  if (!info || info.calls.length < 2) return null;
+
   const { calls } = info;
-  const boarding = findBoardingCall(calls, planned.from, now);
+  const resolvedPos = resolveVehicleStopPosition(calls, bus);
   const last = calls.at(-1);
-  if (
-    !boarding ||
-    !last ||
-    vehicle.lastStopPosition < boarding.position ||
-    vehicle.lastStopPosition >= last.position
-  ) {
-    otherMatch = null;
-    return null;
-  }
+  if (!last) return null;
+  // Already at or past the terminus
+  if (resolvedPos >= last.position) return null;
+
+  const boarding = findBoardingCall(
+    calls,
+    planned?.from ?? null,
+    motion.origin ?? location,
+    resolvedPos,
+    now,
+  );
+  if (!boarding) return null;
+  // Tolerate 1-stop monitoredCall lag right after departure
+  if (resolvedPos >= 0 && resolvedPos < boarding.position - 1) return null;
+
   const departedAt = (
     boarding.actualDeparture ?? boarding.expectedDeparture
   ).getTime();
-  if (now - departedAt > OTHER_DEPARTED_MS) {
-    otherMatch = null;
-    return null;
-  }
 
   return {
-    vehicle,
+    vehicle: bus,
     calls,
     leg: {
       mode: info.mode,
@@ -1162,15 +1767,15 @@ async function findOtherRide(
       network: null,
       from: {
         name: boarding.name,
-        latitude: boarding.latitude ?? planned.from.latitude,
-        longitude: boarding.longitude ?? planned.from.longitude,
+        latitude: boarding.latitude ?? location.latitude,
+        longitude: boarding.longitude ?? location.longitude,
         quayId: boarding.quayId,
         platform: boarding.platform,
       },
       to: {
         name: last.name,
-        latitude: last.latitude ?? planned.to.latitude,
-        longitude: last.longitude ?? planned.to.longitude,
+        latitude: last.latitude ?? planned?.to.latitude ?? location.latitude,
+        longitude: last.longitude ?? planned?.to.longitude ?? location.longitude,
         quayId: last.quayId,
         platform: last.platform,
       },
@@ -1180,8 +1785,8 @@ async function findOtherRide(
       distance: 0,
       line: info.line,
       headsign: last.name,
-      journeyId: vehicle.journeyId,
-      date: vehicle.date,
+      journeyId: bus.journeyId,
+      date,
       fromPosition: boarding.position,
       toPosition: last.position,
       geometry: null,
@@ -1195,24 +1800,26 @@ async function findOtherRide(
         )
         .map((call) => ({
           name: call.name,
-          latitude: call.latitude ?? planned.to.latitude,
-          longitude: call.longitude ?? planned.to.longitude,
+          latitude: call.latitude ?? location.latitude,
+          longitude: call.longitude ?? location.longitude,
         })),
     },
   };
 }
 
 /** Carries on from the bus you actually got on, instead of the planned one */
-function adoptOtherRide(planned: TripLeg, other: OtherRide) {
+function adoptOtherRide(planned: TripLeg | null, other: OtherRide) {
   const { leg } = other;
-  const notice =
-    leg.line === planned.line
+  const notice = !planned?.line
+    ? `Riding line ${leg.line}`
+    : leg.line === planned.line
       ? `You’re on another line ${leg.line} bus`
       : `You’re on line ${leg.line} instead of ${planned.line}`;
   if (!leg.journeyId) return;
   callsByJourney.set(leg.journeyId, other.calls);
   rideOn = leg;
   resetProgress();
+  resetVehicleTracker(vehicleTracker);
   vehicle = other.vehicle;
   setState({
     plan: null,
@@ -1220,7 +1827,9 @@ function adoptOtherRide(planned: TripLeg, other: OtherRide) {
     isRiding: true,
     bus: null,
     vehicle: other.vehicle,
+    busApproach: null,
     sightline: null,
+    congestion: null,
     suggestion: null,
     alternatives: [],
     notice,
@@ -1285,14 +1894,55 @@ async function updateHistory(
   const suggestion = beforeBus
     ? suggestFromHistory(plan, candidates, lookup, deadline)
     : null;
+  // A tight way is only shown when past days say it's usually quick enough
+  // to be worth running for: no slower than the route picked, and usually
+  // close to its own timetable
+  const chosenUsual =
+    outlooks[patternSignature(plan)]?.arrival?.usual ?? plan.end;
+  const alternatives = state.alternatives.filter((route) => {
+    if (!route.legs.some((leg) => leg.tightMs)) return true;
+    const outlook = outlooks[patternSignature(route)];
+    if (!outlook?.arrival) return true;
+    return (
+      outlook.arrival.usual <= chosenUsual + 60_000 &&
+      outlook.arrival.usual <= route.end + 2 * 60_000
+    );
+  });
   setState({
     outlooks,
     legHistory,
+    alternatives,
     historySuggestion:
       suggestion && patternSignature(suggestion.pattern) !== historyDismissed
         ? suggestion
         : null,
   });
+}
+
+/** A route for one of the parts after the next place, kept for a while */
+function findLaterPattern(
+  journey: Journey,
+  from: Place,
+  to: Place,
+  when: number,
+  arriveBy: boolean,
+  walkSpeed: number,
+) {
+  const key = `${from.latitude},${from.longitude}>${to.latitude},${to.longitude}@${Math.round(when / 60000)}/${journey.useRentals}/${walkSpeed}/${!!journey.preferTransit}/${arriveBy ? "arrive" : "leave"}`;
+  const known = laterCache.get(key);
+  if (known !== undefined) return Promise.resolve(known);
+  return planTrip(from, to, when, journey.useRentals, {
+    walkSpeed,
+    arriveBy,
+    preferTransit: journey.preferTransit,
+  })
+    .then((patterns) => patterns[0] ?? null)
+    .catch(() => null)
+    .then((pattern) => {
+      if (laterCache.size > 50) laterCache.clear();
+      laterCache.set(key, pattern);
+      return pattern;
+    });
 }
 
 /** The routes for the parts after the next place, one after the other */
@@ -1308,19 +1958,14 @@ async function planLater(
   for (const [index, to] of target.after.entries()) {
     const minutes = target.afterMinutes[index] ?? 0;
     time += minutes * 60 * 1000;
-    const key = `${from.latitude},${from.longitude}>${to.latitude},${to.longitude}@${Math.round(time / 60000)}/${journey.useRentals}/${walkSpeed}/${!!journey.preferTransit}`;
-    let pattern = laterCache.get(key);
-    if (pattern === undefined) {
-      pattern =
-        (
-          await planTrip(from, to, time, journey.useRentals, {
-            walkSpeed,
-            preferTransit: journey.preferTransit,
-          }).catch(() => [])
-        )[0] ?? null;
-      if (laterCache.size > 50) laterCache.clear();
-      laterCache.set(key, pattern);
-    }
+    const pattern = await findLaterPattern(
+      journey,
+      from,
+      to,
+      time,
+      false,
+      walkSpeed,
+    );
     later.push({
       from,
       to,
@@ -1335,13 +1980,38 @@ async function planLater(
 }
 
 /**
+ * The parts after the next place, planned from the destination backwards so
+ * the last one gets there by `arriveBy`. Travel time is part of the chain,
+ * unlike subtracting only the stays from the deadline.
+ */
+async function planLaterByArrival(
+  journey: Journey,
+  target: ReturnType<typeof getTarget>,
+  arriveBy: number,
+): Promise<ArrivalChain> {
+  const anchors: ChainAnchor[] = [target.place, ...target.after].map(
+    (place, index) => ({
+      place,
+      minutes: target.afterMinutes[index] ?? 0,
+      stopoverId: target.afterIds[index] ?? null,
+    }),
+  );
+  const walkSpeed = getWalkSpeed();
+  return planChainByArrival(anchors, arriveBy, (from, to, when) =>
+    findLaterPattern(journey, from, to, when, true, walkSpeed),
+  );
+}
+
+/**
  * Looks for the best route from where you are now, or from the next stop of
  * the bus you're on. The same route as before is kept up to date. A better
  * one is suggested. Without a route that still works, the best one is taken.
  */
 async function replan() {
+  if (isReplanning) return;
   const { journey, location } = state;
   if (!journey || journey.arrivedAt !== null) return;
+  isReplanning = true;
   needsPlan = false;
   lastPlannedAt = Date.now();
   const now = Date.now();
@@ -1354,6 +2024,8 @@ async function replan() {
   let origin: TripOrigin;
   let when = now;
   let arriveBy = false;
+  /** The arrive-by time to plan the parts after the next place back from */
+  let arriveByTime: number | null = null;
   let next: ReturnType<typeof getNextStop> = null;
   let rideCalls: TripCall[] | null = null;
   if (target.staying) {
@@ -1364,7 +2036,10 @@ async function replan() {
     next = rideCalls ? getNextStop(ride, rideCalls, vehicle, now) : null;
     if (!next) {
       // At the end of the line, or before its stops are known
-      if (!location) return;
+      if (!location) {
+        isReplanning = false;
+        return;
+      }
       origin = location;
     } else {
       origin = { quayId: next.call.quayId };
@@ -1380,19 +2055,42 @@ async function replan() {
         journey.schedule.mode === "arriveBy" &&
         journey.schedule.time > now
       ) {
-        // Account for any stopover stay durations before final destination
-        const stayMs =
-          target.afterMinutes.reduce((sum, m) => sum + m, 0) * 60 * 1000;
-        when = Math.max(now, journey.schedule.time - stayMs);
+        arriveByTime = journey.schedule.time;
+        when = arriveByTime;
         arriveBy = target.after.length === 0;
       }
     }
   } else {
+    isReplanning = false;
     return;
   }
 
   setState({ isPlanning: true });
   try {
+    // With stops on the way, the parts after the next one are planned from
+    // the destination backwards. That gives the time to be at the next stop
+    // by, which is what the first part then has to arrive by.
+    let chain: ArrivalChain | null = null;
+    if (arriveByTime !== null && target.after.length > 0) {
+      chain = await planLaterByArrival(journey, target, arriveByTime);
+      if (chain.requiredAt !== null && chain.requiredAt > now) {
+        when = chain.requiredAt;
+      } else {
+        // No way to get there in time: plan from now, and show how late it is
+        when = now;
+        arriveBy = false;
+        chain = null;
+      }
+    }
+    // Found alongside the route itself, so a too-tight bus is known before
+    // the other ways are picked
+    const tightPromise =
+      !ride && !arriveBy && !state.isWaitingToLeave
+        ? planTightTrips(origin, target.place, when, walkSpeed, {
+            preferTransit: journey.preferTransit,
+            benchmarkEnd: plan?.end ?? null,
+          }).catch(() => [] as TripPattern[])
+        : Promise.resolve([] as TripPattern[]);
     let candidates = await planTrip(
       origin,
       target.place,
@@ -1406,6 +2104,10 @@ async function replan() {
       candidates = candidates.map(withLikely);
     }
     void settleDelays().catch(() => {});
+
+    // Live bus-only corridor congestion: measure whether buses ahead on this
+    // corridor are actually stuck (respecting dedicated bus lanes).
+    let rideCongestion: CorridorCongestion | null = null;
     if (ride && next) {
       const stop = next;
       candidates = candidates
@@ -1418,8 +2120,122 @@ async function replan() {
             first.start >= stop.time
           );
         })
-        .map((pattern) => withRide(ride, pattern, stop, rideCalls));
+        // Shift non-staying legs that started during the 30s RIDE_MARGIN_MS back to stop.time
+        .map((pattern) => {
+          const firstLeg = pattern.legs[0];
+          const staysOnRide =
+            firstLeg?.journeyId === ride.journeyId ||
+            (firstLeg &&
+              !isTransit(firstLeg) &&
+              !firstLeg.rented &&
+              firstLeg.distance <= 60 &&
+              pattern.legs[1]?.journeyId === ride.journeyId);
+          if (staysOnRide || pattern.start >= stop.time) {
+            return withRide(ride, pattern, stop, rideCalls);
+          }
+          const delta = stop.time - pattern.start;
+          const shifted: TripPattern = {
+            ...pattern,
+            start: pattern.start + delta,
+            end: pattern.end + delta,
+            legs: pattern.legs.map((l) =>
+              isTransit(l) ? l : { ...l, start: l.start + delta, end: l.end + delta },
+            ),
+          };
+          return withRide(ride, shifted, stop, rideCalls);
+        });
+
+      // Measure bus-only congestion from `stop` onward up to the furthest stop
+      // any candidate rides this bus to.
+      if (ride.journeyId && rideCalls) {
+        const furthestTo = Math.max(
+          ride.toPosition ?? stop.call.position,
+          ...candidates.map((c) =>
+            c.legs[0]?.journeyId === ride.journeyId
+              ? (c.legs[0].toPosition ?? stop.call.position)
+              : stop.call.position,
+          ),
+        );
+        if (furthestTo > stop.call.position) {
+          rideCongestion = await getCorridorCongestion(
+            ride.journeyId,
+            rideCalls,
+            stop.call.position,
+            furthestTo,
+            now,
+          );
+        }
+        // When bus traffic ahead is significantly congested, always also evaluate
+        // getting off at the next stop and walking (even if preferTransit is on
+        // or Entur didn't include a walk-off pattern because it assumed normal bus speed).
+        if (
+          rideCongestion &&
+          rideCongestion.totalExtraMs >= MIN_CONGESTION_MS &&
+          stop.call.latitude !== null &&
+          stop.call.longitude !== null &&
+          metresBetween(
+            { latitude: stop.call.latitude, longitude: stop.call.longitude },
+            target.place,
+          ) <= WALK_OFF_MAX_M
+        ) {
+          const hasWalkOff = candidates.some(
+            (c) =>
+              c.legs[0]?.journeyId === ride.journeyId &&
+              c.legs[0]?.toPosition === stop.call.position &&
+              c.legs.slice(1).every((l) => !isTransit(l)),
+          );
+          if (!hasWalkOff) {
+            const walkPattern = await planWalk(
+              { quayId: stop.call.quayId },
+              target.place,
+              stop.time,
+              walkSpeed,
+            );
+            if (walkPattern) {
+              candidates.push(withRide(ride, walkPattern, stop, rideCalls));
+            }
+          }
+        }
+        if (rideCongestion && rideCongestion.totalExtraMs >= MIN_CONGESTION_MS) {
+          candidates = candidates
+            .map((c) =>
+              applyCongestionToPattern(c, ride.journeyId!, rideCongestion),
+            )
+            .sort((a, b) => a.end - b.end);
+        }
+      }
+    } else if (!ride && !state.isWaitingToLeave && !target.staying) {
+      // Pre-boarding: also check bus-only congestion on the active/upcoming bus leg
+      const plannedBus = plan?.legs.slice(state.legIndex).find(isTransit);
+      if (
+        plannedBus?.journeyId &&
+        plannedBus.fromPosition !== null &&
+        plannedBus.toPosition !== null
+      ) {
+        const busCalls = callsByJourney.get(plannedBus.journeyId);
+        if (busCalls) {
+          rideCongestion = await getCorridorCongestion(
+            plannedBus.journeyId,
+            busCalls,
+            plannedBus.fromPosition,
+            plannedBus.toPosition,
+            now,
+          );
+          if (rideCongestion && rideCongestion.totalExtraMs >= MIN_CONGESTION_MS) {
+            candidates = candidates
+              .map((c) =>
+                applyCongestionToPattern(
+                  c,
+                  plannedBus.journeyId!,
+                  rideCongestion,
+                ),
+              )
+              .sort((a, b) => a.end - b.end);
+          }
+        }
+      }
     }
+
     // Things may have changed while it was fetched, like another place
     // picked for a flexible stop
     const nextPlace = state.journey ? getTarget(state.journey).place : null;
@@ -1432,6 +2248,20 @@ async function replan() {
       needsPlan = true;
       return;
     }
+    if (rideCongestion !== null || (!state.isRiding && state.congestion !== null)) {
+      setState({ congestion: rideCongestion });
+    }
+    // A tight way only counts when it isn't already one of the routes, and
+    // when it's at least about as quick as the one picked
+    const benchmarkEnd = plan?.end ?? candidates[0]?.end ?? null;
+    const tight = (await tightPromise).filter((pattern) => {
+      if (benchmarkEnd !== null && pattern.end > benchmarkEnd + TIGHT_SLOW_MS) {
+        return false;
+      }
+      return !candidates.some(
+        (other) => routeKey(other) === routeKey(pattern),
+      );
+    });
     const best = candidates[0];
     const isRiding = !!ride && !!next;
 
@@ -1451,6 +2281,10 @@ async function replan() {
       current =
         candidates.find((c) => patternSignature(c) === signature) ?? null;
     } else if (plan && !rideOn) {
+      const congestedJourneyId =
+        ride?.journeyId ??
+        plan.legs.slice(state.legIndex).find(isTransit)?.journeyId ??
+        null;
       const estimate = estimatePlan(
         plan,
         target.staying ? 0 : state.legIndex,
@@ -1461,7 +2295,17 @@ async function replan() {
           const calls = leg.journeyId
             ? callsByJourney.get(leg.journeyId)
             : null;
-          return calls ? getLiveTimes(leg, calls) : null;
+          const live = calls ? getLiveTimes(leg, calls) : null;
+          if (!live) return null;
+          const extra =
+            rideCongestion &&
+            leg.journeyId === congestedJourneyId &&
+            leg.toPosition !== null
+              ? (rideCongestion.extraByPosition[leg.toPosition] ?? 0)
+              : 0;
+          return extra >= MIN_CONGESTION_MS
+            ? { ...live, extraDelayMs: extra }
+            : live;
         },
       );
       broken = estimate.broken;
@@ -1494,6 +2338,7 @@ async function replan() {
       adopt(current, state.isRiding);
       const savesMs = best ? current.end - best.end : 0;
       const bestSignature = best ? patternSignature(best) : null;
+      const suggestionReason = formatCongestionNote(rideCongestion);
       setState({
         error: null,
         suggestion:
@@ -1502,7 +2347,7 @@ async function replan() {
           bestSignature !== signature &&
           bestSignature !== dismissed &&
           savesMs >= SUGGEST_MS
-            ? { pattern: best, savesMs }
+            ? { pattern: best, savesMs, reason: suggestionReason }
             : null,
       });
     }
@@ -1513,7 +2358,7 @@ async function replan() {
       alternatives: chosen
         ? pickAlternatives(
             chosen,
-            candidates.filter(
+            [...candidates, ...tight].filter(
               (other) => patternSignature(other) !== chosenSignature,
             ),
           )
@@ -1523,7 +2368,18 @@ async function replan() {
     void updateHistory(journey, candidates, target.after.length === 0);
 
     const arriveAt = state.plan?.end ?? when;
-    const { later, arrival } = await planLater(journey, target, arriveAt);
+    // The chain found backwards only holds when the first part still gets
+    // to the next place by the time it has to leave
+    const chained =
+      chain &&
+      state.plan &&
+      chain.requiredAt !== null &&
+      state.plan.end <= chain.requiredAt
+        ? chain
+        : null;
+    const { later, arrival } = chained
+      ? { later: chained.later, arrival: chained.arrival ?? arriveAt }
+      : await planLater(journey, target, arriveAt);
     if (state.journey?.id === journey.id) {
       setState({ later, arrival: state.plan ? arrival : null });
       // The first whole route, to compare with at the end
@@ -1575,6 +2431,7 @@ async function replan() {
       });
     }
   } finally {
+    isReplanning = false;
     setState({ isPlanning: false });
   }
 }
@@ -1628,6 +2485,7 @@ async function finish(reached: Journey) {
     alternatives: [],
     bus: null,
     vehicle: null,
+    busApproach: null,
     sightline: null,
     isRiding: false,
     isWaitingToLeave: false,
@@ -1720,10 +2578,13 @@ async function tick() {
     }
     const location = await getCurrentTrackedLocation();
     if (state.journey?.id !== journey.id) return;
+    if (location) {
+      userTrack = pushTrackPoint(userTrack, location, now);
+    }
     setState({ location });
 
     const target = getTarget(journey);
-    const accurate = location ? isAccurate(location) : false;
+    const accurate = location ? isAccurate(location, now) : false;
 
     // Handle scheduled "leave at" / "arrive by" waiting phase
     if (state.isWaitingToLeave) {
@@ -1840,6 +2701,7 @@ async function tick() {
               hasSetOff: false,
               bus: null,
               vehicle: null,
+              busApproach: null,
               sightline: null,
             });
             needsPlan = true;
@@ -1868,10 +2730,14 @@ async function tick() {
           : REPLAN_MS;
     if (
       state.journey?.arrivedAt === null &&
+      !isReplanning &&
       (needsPlan || !state.plan || Date.now() - lastPlannedAt > replanInterval)
     ) {
-      // Not more often than the checks, when no route is found
-      if (needsPlan || Date.now() - lastPlannedAt > TICK_MS * 2) await replan();
+      // Not more often than the checks, when no route is found.
+      // Run asynchronously so slow Entur replans never stall the 4s GPS/boarding loop.
+      if (needsPlan || Date.now() - lastPlannedAt > TICK_MS * 2) {
+        void replan().then(() => updateStep());
+      }
     }
     await updateStep();
   } finally {
@@ -1999,9 +2865,13 @@ export async function startJourney(
     baseline: null,
   };
   resetProgress();
+  resetVehicleTracker(vehicleTracker);
+  userTrack = [];
+  congestionCache = null;
   dismissed = null;
   historyDismissed = null;
   setOffFrom = null;
+  setOffAt = null;
   switchReason = null;
   rideOn = null;
   needsRepick = false;
@@ -2010,8 +2880,10 @@ export async function startJourney(
   isLowPowerGps = false;
   sentReminders.clear();
   callsByJourney.clear();
+  routesByJourney.clear();
+  routeLoads.clear();
   activeVehicles = null;
-  otherMatch = null;
+  farBusFetch = null;
   lastAtStop = null;
   otherCalls.clear();
   laterCache.clear();
@@ -2085,7 +2957,13 @@ export function markOnBus() {
   if (!leg || !isTransit(leg)) return;
   unsureTicks = 0;
   departedSeenAt = null;
-  setState({ isRiding: true, bus: null, sightline: null, notice: null });
+  setState({
+    isRiding: true,
+    bus: null,
+    busApproach: null,
+    sightline: null,
+    notice: null,
+  });
   needsPlan = true;
   void tick();
 }
@@ -2106,15 +2984,75 @@ export function markGotOff() {
   if (!plan || !isRiding) return;
   const isLast = legIndex === plan.legs.length - 1;
   resetProgress();
+  resetVehicleTracker(vehicleTracker);
   setState({
     isRiding: false,
     bus: null,
     vehicle: null,
+    busApproach: null,
+    congestion: null,
     legIndex: isLast ? legIndex : legIndex + 1,
     notice: null,
   });
   needsPlan = true;
   void tick();
+}
+
+/**
+ * Fetches active buses near the user right now for the manual
+ * "I'm on a different bus" picker.
+ */
+export async function getNearbyBusesForSwitch(): Promise<
+  { vehicle: ActiveVehicle; distance: number }[]
+> {
+  const location = state.location ?? (await getCurrentTrackedLocation());
+  if (!location) return [];
+  const now = Date.now();
+  const currentLeg = state.plan?.legs[state.legIndex] ?? null;
+  const codespace = currentLeg?.journeyId?.split(":")[0] ?? "ATB";
+  const vehicles = await getActiveVehicles(codespace, now);
+  const motion = analyzeMotion(userTrack, now);
+  return listNearbyVehicles(vehicles, location, now, {
+    excludeJourneyId: state.isRiding ? currentLeg?.journeyId : null,
+    userHeading: motion.heading,
+    maxDistanceM: 800,
+    limit: 8,
+  });
+}
+
+/**
+ * Manual override: user picks a different bus they actually boarded,
+ * immediately adopting it and replanning from its upcoming stops.
+ */
+export async function switchToActiveBus(
+  picked: ActiveVehicle,
+): Promise<boolean> {
+  const location = state.location ?? (await getCurrentTrackedLocation());
+  if (!location || !state.journey || state.journey.arrivedAt !== null) {
+    return false;
+  }
+  const now = Date.now();
+  const currentLeg = state.plan?.legs[state.legIndex] ?? null;
+  const plannedBus =
+    currentLeg && isTransit(currentLeg)
+      ? currentLeg
+      : (state.plan?.legs.slice(state.legIndex).find(isTransit) ?? null);
+  const motion = analyzeMotion(userTrack, now);
+  const other = await buildOtherRide(
+    {
+      journeyId: picked.journeyId,
+      date: picked.date ?? todayLocalDate(now),
+      vehicle: picked,
+    },
+    location,
+    motion,
+    plannedBus,
+    now,
+  );
+  if (!other) return false;
+  adoptOtherRide(plannedBus, other);
+  void tick();
+  return true;
 }
 
 /**
@@ -2132,6 +3070,11 @@ export async function showJourneyOnLockScreen() {
 
 export async function endJourney() {
   const journey = state.journey;
+  resetProgress();
+  resetVehicleTracker(vehicleTracker);
+  userTrack = [];
+  congestionCache = null;
+  setOffAt = null;
   setState({ ...EMPTY, permission: state.permission });
   void saveJourney(null);
   void AsyncStorage.removeItem(LAST_JOURNEY_KEY).catch(() => {});
@@ -2156,6 +3099,7 @@ function dropPlan() {
       legIndex: 0,
       bus: null,
       vehicle: null,
+      busApproach: null,
       sightline: null,
       suggestion: null,
       alternatives: [],
@@ -2608,12 +3552,14 @@ export function setSchedule(schedule: JourneySchedule | null) {
 function noteSetOff(location: DeviceLocation) {
   if (state.hasSetOff || state.isWaitingToLeave) return;
   if (state.isRiding || state.legIndex > 0) {
+    setOffAt ??= Date.now();
     setState({ hasSetOff: true });
     return;
   }
   if (!isAccurate(location)) return;
   setOffFrom ??= { latitude: location.latitude, longitude: location.longitude };
   if (metresBetween(location, setOffFrom) > SET_OFF_M) {
+    setOffAt = Date.now();
     setState({ hasSetOff: true });
   }
 }
@@ -2652,9 +3598,10 @@ export function dismissHistorySuggestion() {
 export function acceptSuggestion() {
   const { suggestion } = state;
   if (!suggestion) return;
+  const faster = `${Math.round(suggestion.savesMs / 60000)} min faster`;
   noteSwitch(
     suggestion.pattern,
-    `${Math.round(suggestion.savesMs / 60000)} min faster`,
+    suggestion.reason ? `${faster} (${suggestion.reason})` : faster,
   );
   adopt(suggestion.pattern, state.isRiding);
   setState({ notice: null });

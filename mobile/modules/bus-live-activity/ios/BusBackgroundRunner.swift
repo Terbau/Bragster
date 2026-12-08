@@ -113,7 +113,9 @@ final class BusBackgroundRunner: NSObject, CLLocationManagerDelegate {
       manager.distanceFilter = 50
     } else {
       manager.desiredAccuracy = kCLLocationAccuracyBest
-      manager.distanceFilter = 5
+      // Keep delivering fixes while standing still at a stop or stuck in traffic
+      // so timestamps stay fresh and iOS doesn't suspend the background loop.
+      manager.distanceFilter = kCLDistanceFilterNone
     }
   }
 

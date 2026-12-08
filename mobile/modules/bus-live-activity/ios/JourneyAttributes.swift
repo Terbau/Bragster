@@ -31,6 +31,10 @@ struct JourneyAttributes: ActivityAttributes {
     var arrival: Double?
     /** Whether the bus you're waiting for can be seen from the stop */
     var inSight: Bool?
+    /** Whether the bus is known only from the timetable */
+    var noLiveTracking: Bool?
+    /** Whether its timetable time has passed while it's still followed */
+    var mayHaveLeft: Bool?
     /** When the progress bar starts and ends filling up, in seconds since
      1970, so it keeps moving between updates */
     var progressStart: Double?

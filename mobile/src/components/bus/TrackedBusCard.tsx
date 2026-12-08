@@ -33,7 +33,9 @@ export function TrackedBusCard({ className }: { className?: string }) {
           className="mt-0.5 text-xs text-muted-foreground"
           numberOfLines={1}
         >
-          {progress ? statusText(progress) : `To ${bus.stopName}`}
+          {progress
+            ? `${progress.noLive ? "No live tracking · " : ""}${statusText(progress)}`
+            : `To ${bus.stopName}`}
         </Text>
       </View>
       {isOnItsWay && progress && (

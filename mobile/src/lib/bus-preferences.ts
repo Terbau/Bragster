@@ -279,7 +279,7 @@ export function computeHistoryStats(history: CompletedJourney[]): HistoryStats {
   const lineCounts = new Map<string, number>();
 
   for (const { report } of history) {
-    if (report.differenceMs !== null && report.differenceMs < 0) {
+    if (report.differenceMs !== null) {
       totalSavedMs += -report.differenceMs;
     }
     for (const change of report.changes) {

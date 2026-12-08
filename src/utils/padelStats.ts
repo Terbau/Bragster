@@ -23,8 +23,14 @@ const RATING_K = 64;
 const RESULT_RATING_K = 20;
 /** A team this much higher rated is expected to win about 76% of the points */
 const RATING_SCALE = 800;
-/** A partner or opponent needs this many matches to be a highlight */
+/** Fallback minimum matches for a highlight when fewer than 4 players meet the main threshold */
 const MIN_HIGHLIGHT_MATCHES = 2;
+/** Matches with a partner or against an opponent for an all-time highlight */
+const ALL_TIME_HIGHLIGHT_MATCHES = 15;
+/** Matches with a partner or against an opponent for a monthly highlight */
+const MONTHLY_HIGHLIGHT_MATCHES = 5;
+/** A player needs this many qualifying people in a role before the higher threshold applies */
+const MIN_QUALIFYING_HIGHLIGHT_PLAYERS = 4;
 
 export interface PadelRecord {
   matches: number;
@@ -94,6 +100,32 @@ export interface PadelPlayerGame {
 
 export type PadelMatchOutcome = "W" | "D" | "L";
 
+export interface PadelPlayerMonthStats extends PadelRecord {
+  /** Calendar month in UTC, like `2026-11` */
+  month: string;
+  /** Rating at the end of the month */
+  rating: number;
+  /** How much the rating changed during the month */
+  ratingChange: number;
+  /** Place among everyone who played this month, 1 is the highest */
+  ratingRank: number;
+  /** How many players played in this month */
+  playerCount: number;
+  /** Games with at least one match played in this month */
+  games: number;
+  /** Finished games won in this month */
+  gamesWon: number;
+  /** Last game played in this month */
+  lastPlayedAt: string;
+  /** The last matches in this month, newest first */
+  form: PadelMatchOutcome[];
+  partners: PadelPlayerRelation[];
+  opponents: PadelPlayerRelation[];
+  bestPartner: PadelPlayerRelation | null;
+  toughestOpponent: PadelPlayerRelation | null;
+  favouriteOpponent: PadelPlayerRelation | null;
+}
+
 export interface PadelPlayerProfile
   extends Omit<PadelPlayerSummary, "timeline"> {
   /** Place on the rating list, 1 is the highest */
@@ -108,6 +140,8 @@ export interface PadelPlayerProfile
   favouriteOpponent: PadelPlayerRelation | null;
   /** Newest first */
   history: PadelPlayerGame[];
+  /** Stats broken down by calendar month, newest month first */
+  months: PadelPlayerMonthStats[];
 }
 
 export interface PadelStatsGame {
@@ -145,12 +179,25 @@ export interface PadelMatchRating {
   players: Record<string, { before: number; change: number }>;
 }
 
+interface PlayerMonthData extends PadelRecord {
+  month: string;
+  ratingValue: number;
+  ratingStart: number;
+  games: number;
+  gamesWon: number;
+  lastPlayedAt: string;
+  outcomes: PadelMatchOutcome[];
+  partners: Record<string, PadelPlayerRelation>;
+  opponents: Record<string, PadelPlayerRelation>;
+}
+
 interface PlayerData extends Omit<PadelPlayerSummary, "timeline"> {
   ratingValue: number;
   outcomes: PadelMatchOutcome[];
   partners: Record<string, PadelPlayerRelation>;
   opponents: Record<string, PadelPlayerRelation>;
   history: PadelPlayerGame[];
+  months: Record<string, PlayerMonthData>;
 }
 
 const emptyRecord = (): PadelRecord => ({
@@ -178,6 +225,24 @@ export const padelPointShare = (record: PadelRecord) =>
     : 0.5;
 
 const toIso = (date: Date | string) => new Date(date).toISOString();
+
+/** Calendar month key in UTC, like `2026-11` */
+export const padelMonthKey = (date: Date | string) => toIso(date).slice(0, 7);
+
+const addRelation = (
+  map: Record<string, PadelPlayerRelation>,
+  other: PlayerData,
+  won: number,
+  lost: number,
+) => {
+  const relation = map[other.key] ?? {
+    key: other.key,
+    name: other.name,
+    ...emptyRecord(),
+  };
+  addResult(relation, won, lost);
+  map[other.key] = relation;
+};
 
 /**
  * The share of the points team 1 is expected to win, from the two teams'
@@ -285,6 +350,7 @@ const collectPadelStats = (
   for (const game of sorted) {
     const byResult = isWinResultPadelFormat(game.format);
     const tracksRatings = game.trackRatings !== false;
+    const month = padelMonthKey(game.createdAt);
     const keyById: Record<string, string> = {};
     const ratingBefore: Record<string, number> = {};
     for (const player of game.players) {
@@ -309,6 +375,7 @@ const collectPadelStats = (
           partners: {},
           opponents: {},
           history: [],
+          months: {},
         };
       }
       ratingBefore[key] = players[key].ratingValue;
@@ -383,32 +450,42 @@ const collectPadelStats = (
           for (const player of side.team) {
             player.ratingValue += side.change;
             addResult(player, side.won, side.lost);
-            player.outcomes.push(
-              side.won > side.lost ? "W" : side.won < side.lost ? "L" : "D",
-            );
+            const outcome: PadelMatchOutcome =
+              side.won > side.lost ? "W" : side.won < side.lost ? "L" : "D";
+            player.outcomes.push(outcome);
             const inGame = playedInGame[player.key] ?? { matches: 0, wins: 0 };
             inGame.matches++;
             if (side.won > side.lost) inGame.wins++;
             playedInGame[player.key] = inGame;
 
+            let monthData = player.months[month];
+            if (!monthData) {
+              monthData = {
+                month,
+                ratingValue: player.ratingValue,
+                ratingStart: Math.round(ratingBefore[player.key]),
+                games: 0,
+                gamesWon: 0,
+                lastPlayedAt: toIso(game.createdAt),
+                ...emptyRecord(),
+                outcomes: [],
+                partners: {},
+                opponents: {},
+              };
+              player.months[month] = monthData;
+            }
+            monthData.ratingValue = player.ratingValue;
+            addResult(monthData, side.won, side.lost);
+            monthData.outcomes.push(outcome);
+
             for (const partner of side.team) {
               if (partner === player) continue;
-              const relation = player.partners[partner.key] ?? {
-                key: partner.key,
-                name: partner.name,
-                ...emptyRecord(),
-              };
-              addResult(relation, side.won, side.lost);
-              player.partners[partner.key] = relation;
+              addRelation(player.partners, partner, side.won, side.lost);
+              addRelation(monthData.partners, partner, side.won, side.lost);
             }
             for (const opponent of side.others) {
-              const relation = player.opponents[opponent.key] ?? {
-                key: opponent.key,
-                name: opponent.name,
-                ...emptyRecord(),
-              };
-              addResult(relation, side.won, side.lost);
-              player.opponents[opponent.key] = relation;
+              addRelation(player.opponents, opponent, side.won, side.lost);
+              addRelation(monthData.opponents, opponent, side.won, side.lost);
             }
           }
         }
@@ -424,6 +501,13 @@ const collectPadelStats = (
       player.games++;
       if (status.isFinished && standing.rank === 1) player.gamesWon++;
       player.lastPlayedAt = toIso(game.createdAt);
+      const monthData = player.months[month];
+      if (monthData) {
+        monthData.games++;
+        if (status.isFinished && standing.rank === 1) monthData.gamesWon++;
+        monthData.lastPlayedAt = toIso(game.createdAt);
+        monthData.ratingValue = player.ratingValue;
+      }
       player.history.push({
         gameId: game.id,
         name: game.name,
@@ -465,7 +549,12 @@ const collectPadelStats = (
   for (const player of list) {
     player.rating = Math.round(player.ratingValue);
     // Names of partners and opponents may have changed since
-    for (const relations of [player.partners, player.opponents]) {
+    const relationMaps = [
+      player.partners,
+      player.opponents,
+      ...Object.values(player.months).flatMap((m) => [m.partners, m.opponents]),
+    ];
+    for (const relations of relationMaps) {
       for (const key of Object.keys(relations)) {
         relations[key].name = players[key].name;
       }
@@ -603,6 +692,73 @@ export const getPadelGameTimes = (players: PadelPlayerSummary[]) => {
     .sort((a, b) => a.getTime() - b.getTime());
 };
 
+/** Distinct calendar months (YYYY-MM) with games, oldest first */
+export const getPadelGameMonths = (players: PadelPlayerSummary[]): string[] => {
+  const months = new Set<string>();
+  for (const player of players) {
+    for (const game of player.timeline) {
+      months.add(padelMonthKey(game.createdAt));
+    }
+  }
+  return Array.from(months).sort();
+};
+
+/** How many games were played in the given month (YYYY-MM) */
+export const countPadelGamesInMonth = (
+  players: PadelPlayerSummary[],
+  month: string,
+) => {
+  const games = new Set<string>();
+  for (const player of players) {
+    for (const game of player.timeline) {
+      if (padelMonthKey(game.createdAt) === month) games.add(game.gameId);
+    }
+  }
+  return games.size;
+};
+
+/**
+ * Everyone who played in `month` (YYYY-MM), with their rating at the end of
+ * the month, how much it changed during the month, and their stats for that
+ * month only. Highest rating first.
+ */
+export const getPadelPlayersInMonth = (
+  players: PadelPlayerSummary[],
+  month: string,
+): PadelPlayerOnDay[] => {
+  const list: (PadelPlayerOnDay & { order: number })[] = [];
+  players.forEach((player, order) => {
+    const stats = { games: 0, matches: 0, wins: 0, gamesWon: 0 };
+    let rating = player.rating;
+    let startRating: number | null = null;
+    for (const game of player.timeline) {
+      const gameMonth = padelMonthKey(game.createdAt);
+      if (gameMonth > month) {
+        rating = game.ratingBefore;
+        break;
+      }
+      if (gameMonth === month) {
+        stats.games++;
+        stats.matches += game.matches;
+        stats.wins += game.wins;
+        if (game.wonGame) stats.gamesWon++;
+        if (startRating === null) startRating = game.ratingBefore;
+      }
+    }
+    if (stats.games === 0) return;
+    list.push({
+      key: player.key,
+      name: player.name,
+      rating,
+      ...stats,
+      change: startRating === null ? null : rating - startRating,
+      order,
+    });
+  });
+  list.sort((a, b) => b.rating - a.rating || a.order - b.order);
+  return list.map(({ order, ...player }) => player);
+};
+
 /**
  * The ratings in every match of a game, by match id, apart from those ended
  * early. Ratings carry over from game to game, so all the space's games are
@@ -655,14 +811,32 @@ export const getPadelRatingPoints = (profile: {
 const byMatches = (a: PadelPlayerRelation, b: PadelPlayerRelation) =>
   b.matches - a.matches || a.name.localeCompare(b.name);
 
+/**
+ * The minimum matches needed for a relation to be a highlight: `preferred`
+ * once the player has at least 4 people meeting it in this role, otherwise
+ * the fallback minimum of 2.
+ */
+const highlightThreshold = (
+  relations: PadelPlayerRelation[],
+  preferred: number,
+) => {
+  const qualifying = relations.filter(
+    (relation) => relation.matches >= preferred,
+  ).length;
+  return qualifying >= MIN_QUALIFYING_HIGHLIGHT_PLAYERS
+    ? preferred
+    : MIN_HIGHLIGHT_MATCHES;
+};
+
 /** The relation with the highest (or lowest) share of the points */
 const pickHighlight = (
   relations: PadelPlayerRelation[],
   direction: 1 | -1,
+  minMatches: number,
 ): PadelPlayerRelation | null => {
   let best: PadelPlayerRelation | null = null;
   for (const relation of relations) {
-    if (relation.matches < MIN_HIGHLIGHT_MATCHES) continue;
+    if (relation.matches < minMatches) continue;
     const difference = best
       ? direction * (padelPointShare(relation) - padelPointShare(best))
       : 1;
@@ -674,6 +848,27 @@ const pickHighlight = (
     }
   }
   return best;
+};
+
+const pickHighlights = (
+  partners: PadelPlayerRelation[],
+  opponents: PadelPlayerRelation[],
+  preferredMinMatches: number,
+) => {
+  const partnerMin = highlightThreshold(partners, preferredMinMatches);
+  const opponentMin = highlightThreshold(opponents, preferredMinMatches);
+  let toughestOpponent = pickHighlight(opponents, -1, opponentMin);
+  let favouriteOpponent = pickHighlight(opponents, 1, opponentMin);
+  // With a single candidate, it is only one of the two
+  if (toughestOpponent && toughestOpponent === favouriteOpponent) {
+    if (padelPointShare(toughestOpponent) < 0.5) favouriteOpponent = null;
+    else toughestOpponent = null;
+  }
+  return {
+    bestPartner: pickHighlight(partners, 1, partnerMin),
+    toughestOpponent,
+    favouriteOpponent,
+  };
 };
 
 export const buildPadelPlayerProfile = (
@@ -691,13 +886,59 @@ export const buildPadelPlayerProfile = (
     .map((k) => player.opponents[k])
     .sort(byMatches);
 
-  let toughestOpponent = pickHighlight(opponents, -1);
-  let favouriteOpponent = pickHighlight(opponents, 1);
-  // With a single candidate, it is only one of the two
-  if (toughestOpponent && toughestOpponent === favouriteOpponent) {
-    if (padelPointShare(toughestOpponent) < 0.5) favouriteOpponent = null;
-    else toughestOpponent = null;
-  }
+  const highlights = pickHighlights(
+    partners,
+    opponents,
+    ALL_TIME_HIGHLIGHT_MATCHES,
+  );
+
+  const months: PadelPlayerMonthStats[] = Object.keys(player.months)
+    .sort()
+    .reverse()
+    .map((monthKey) => {
+      const monthData = player.months[monthKey];
+      const monthPlayers = list
+        .filter((candidate) => candidate.months[monthKey])
+        .sort(
+          (a, b) =>
+            Math.round(b.months[monthKey].ratingValue) -
+              Math.round(a.months[monthKey].ratingValue) ||
+            b.months[monthKey].ratingValue - a.months[monthKey].ratingValue ||
+            a.name.localeCompare(b.name),
+        );
+      const monthPartners = Object.keys(monthData.partners)
+        .map((k) => monthData.partners[k])
+        .sort(byMatches);
+      const monthOpponents = Object.keys(monthData.opponents)
+        .map((k) => monthData.opponents[k])
+        .sort(byMatches);
+      const rating = Math.round(monthData.ratingValue);
+
+      return {
+        month: monthKey,
+        rating,
+        ratingChange: rating - monthData.ratingStart,
+        ratingRank: monthPlayers.findIndex((p) => p.key === player.key) + 1,
+        playerCount: monthPlayers.length,
+        games: monthData.games,
+        gamesWon: monthData.gamesWon,
+        lastPlayedAt: monthData.lastPlayedAt,
+        matches: monthData.matches,
+        wins: monthData.wins,
+        draws: monthData.draws,
+        losses: monthData.losses,
+        pointsWon: monthData.pointsWon,
+        pointsLost: monthData.pointsLost,
+        form: monthData.outcomes.slice(-10).reverse(),
+        partners: monthPartners,
+        opponents: monthOpponents,
+        ...pickHighlights(
+          monthPartners,
+          monthOpponents,
+          MONTHLY_HIGHLIGHT_MATCHES,
+        ),
+      };
+    });
 
   return {
     ...toRecord(player),
@@ -706,9 +947,8 @@ export const buildPadelPlayerProfile = (
     form: player.outcomes.slice(-10).reverse(),
     partners,
     opponents,
-    bestPartner: pickHighlight(partners, 1),
-    toughestOpponent,
-    favouriteOpponent,
+    ...highlights,
     history: player.history.slice().reverse(),
+    months,
   };
 };

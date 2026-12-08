@@ -1,3 +1,4 @@
+import type { TripCall } from "./entur";
 import { decodePolyline } from "./sightline";
 import type {
   Coordinates,
@@ -79,6 +80,73 @@ export interface LegShape {
   leg: TripLeg;
   path: Coordinates[];
   stops: TripStop[];
+}
+
+/** A stop further from the route than this isn't on it */
+const MAX_STOP_OFFSET_M = 80;
+/** A bus further from the route than this is somewhere else */
+const MAX_BUS_OFFSET_M = 60;
+
+/**
+ * The part of a bus's route from where it is now to the stop it picks you
+ * up at, along the road Entur has for the whole trip. Null when the bus has
+ * passed the stop or the route and stops don't fit together.
+ */
+export function getBusApproachPath(
+  route: Coordinates[],
+  calls: TripCall[],
+  stopPosition: number,
+  vehicle: Coordinates & { lastStopPosition: number },
+): Coordinates[] | null {
+  if (route.length < 2 || vehicle.lastStopPosition >= stopPosition) {
+    return null;
+  }
+  const pickup = calls.find((call) => call.position === stopPosition);
+  if (
+    !pickup ||
+    pickup.latitude === null ||
+    pickup.longitude === null ||
+    distanceToPath(
+      { latitude: pickup.latitude, longitude: pickup.longitude },
+      route,
+    ) > MAX_STOP_OFFSET_M
+  ) {
+    return null;
+  }
+
+  // Find the stops in order, from the start of the route, so a route that
+  // loops doesn't snap the pickup to a later pass than the bus's own.
+  let from = 0;
+  let passedIndex = 0;
+  let pickupIndex: number | null = null;
+  const stops = calls
+    .filter(
+      (call) =>
+        call.position <= stopPosition &&
+        call.latitude !== null &&
+        call.longitude !== null,
+    )
+    .sort((a, b) => a.position - b.position);
+  for (const call of stops) {
+    const point = {
+      latitude: call.latitude as number,
+      longitude: call.longitude as number,
+    };
+    if (distanceToPath(point, route) > MAX_STOP_OFFSET_M) continue;
+    const index = nearestIndex(route, point, from);
+    if (call.position <= vehicle.lastStopPosition) passedIndex = index;
+    if (call.position === stopPosition) pickupIndex = index;
+    from = index;
+  }
+  if (pickupIndex === null) return null;
+  if (distanceToPath(vehicle, route) > MAX_BUS_OFFSET_M) return null;
+
+  const start = nearestIndex(route, vehicle, passedIndex);
+  if (start >= pickupIndex) return null;
+  return [
+    { latitude: vehicle.latitude, longitude: vehicle.longitude },
+    ...route.slice(start, pickupIndex + 1),
+  ];
 }
 
 /**

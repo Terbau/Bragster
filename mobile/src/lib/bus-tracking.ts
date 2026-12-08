@@ -158,6 +158,7 @@ function toAttributes(bus: TrackedBus): BusLiveActivityAttributes {
 function toActivityState(
   progress: BusProgress,
   inSight: boolean,
+  targetStopName: string | null = null,
 ): BusLiveActivityState {
   return {
     inSight,
@@ -171,6 +172,8 @@ function toActivityState(
     progressStart: progress.segment ? progress.segment.start / 1000 : null,
     progressEnd: progress.segment ? progress.segment.end / 1000 : null,
     realtime: progress.realtime,
+    noLive: progress.noLive,
+    targetStopName,
   };
 }
 
@@ -249,13 +252,12 @@ async function doRefresh() {
     }
 
     const sight = getSight(state.sightline, vehicle, progress);
-    const activeProgress =
-      progress.status === "departed" && alightProgress
-        ? alightProgress
-        : progress;
+    const isAlighting = progress.status === "departed" && !!alightProgress;
+    const activeProgress = isAlighting ? alightProgress : progress;
     const activityState = toActivityState(
       activeProgress,
-      activeProgress === progress ? sight.inSight : false,
+      isAlighting ? false : sight.inSight,
+      isAlighting ? activeProgress.stop.name : null,
     );
     const isDone =
       activeProgress.status === "departed" ||
@@ -374,11 +376,17 @@ export function setAlightAt(position: number | null) {
  * bus has been fetched.
  */
 export async function showBusOnLockScreen() {
-  const { bus, progress } = state;
+  const { bus, progress, alightProgress } = state;
   if (!BusLiveActivity || !bus || !progress || bus.finished) return false;
+  const isAlighting = progress.status === "departed" && !!alightProgress;
+  const activeProgress = isAlighting ? alightProgress : progress;
   await BusLiveActivity.show(
     toAttributes(bus),
-    toActivityState(progress, state.inSight),
+    toActivityState(
+      activeProgress,
+      isAlighting ? false : state.inSight,
+      isAlighting ? activeProgress.stop.name : null,
+    ),
   );
   if (isSameBus(state.bus, bus)) setState({ isShowing: true });
   await syncBackgroundUpdates();

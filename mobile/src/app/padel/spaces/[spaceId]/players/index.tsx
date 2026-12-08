@@ -11,6 +11,7 @@ import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorState } from "@/components/ErrorState";
 import { DayPicker } from "@/components/padel/DayPicker";
+import { MonthPicker } from "@/components/padel/MonthPicker";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,18 +20,26 @@ import { useAuth } from "@/lib/auth";
 import { useColors } from "@/lib/color-scheme";
 import {
   addDays,
+  countGamesInMonth,
   countGamesOnDay,
+  currentLocalMonth,
   dayLabel,
   getGameDays,
+  getGameMonths,
+  getPlayersInMonth,
   getPlayersOnDay,
   isSameDay,
+  monthLabel,
   percent,
+  shiftMonth,
   signed,
   startOfDay,
 } from "@/lib/padel";
 import { usePadelPlayerSummaries, usePadelSpace } from "@/lib/queries";
 import type { PadelPlayerOnDay } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+type ViewMode = "day" | "month";
 
 export default function PadelPlayersScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
@@ -44,11 +53,19 @@ export default function PadelPlayersScreen() {
   // Only hosts can share the players
   const canShare = space !== undefined && space.role !== "PLAYER";
 
+  const [mode, setMode] = useState<ViewMode>("day");
   /** Null for today, which moves on at midnight */
   const [pickedDay, setPickedDay] = useState<Date | null>(null);
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+
   const gameDays = useMemo(() => getGameDays(data ?? []), [data]);
-  const today = startOfDay(new Date());
+  const gameMonths = useMemo(() => getGameMonths(data ?? []), [data]);
+  const hasTimeline = (data ?? []).some((p) => p.timeline !== undefined);
+
+  const now = new Date();
+  const today = startOfDay(now);
   const firstDay = gameDays[0] ?? today;
   const day =
     pickedDay === null || pickedDay >= today
@@ -57,23 +74,54 @@ export default function PadelPlayersScreen() {
         ? firstDay
         : pickedDay;
   const isToday = isSameDay(day, today);
+
+  const thisMonth = currentLocalMonth(now);
+  const firstMonth = gameMonths[0] ?? thisMonth;
+  const latestGameMonth = gameMonths[gameMonths.length - 1] ?? thisMonth;
+  const maxMonth = latestGameMonth > thisMonth ? latestGameMonth : thisMonth;
+  const rawMonth = pickedMonth ?? latestGameMonth;
+  const month =
+    rawMonth < firstMonth
+      ? firstMonth
+      : rawMonth > maxMonth
+        ? maxMonth
+        : rawMonth;
+  const isThisMonth = month === thisMonth;
+
   // `day` is a new date on every render, so the memo goes by its time
   const dayTime = day.getTime();
-  const players = useMemo(
-    () =>
-      getPlayersOnDay(
-        data ?? [],
-        new Date(dayTime),
-        addDays(new Date(dayTime), 1),
-      ),
-    [data, dayTime],
-  );
+  const players = useMemo(() => {
+    if (mode === "month") {
+      return getPlayersInMonth(data ?? [], month);
+    }
+    return getPlayersOnDay(
+      data ?? [],
+      new Date(dayTime),
+      addDays(new Date(dayTime), 1),
+    );
+  }, [mode, data, dayTime, month]);
+
   const gamesOnDay = countGamesOnDay(data ?? [], day, addDays(day, 1));
-  const label = dayLabel(day, today);
+  const gamesInMonth = useMemo(
+    () => countGamesInMonth(data ?? [], month),
+    [data, month],
+  );
+  const dayButtonLabel = dayLabel(day, today);
+  const monthButtonLabel = monthLabel(month);
+
   const selectDay = (next: Date) => {
     setPickedDay(next >= today ? null : startOfDay(next));
     setIsPickerOpen(false);
   };
+
+  const selectMonth = (next: string) => {
+    const clamped =
+      next < firstMonth ? firstMonth : next > maxMonth ? maxMonth : next;
+    setPickedMonth(clamped);
+    setIsMonthPickerOpen(false);
+  };
+
+  const hasAnyPlayers = (data?.length ?? 0) > 0;
 
   return (
     <>
@@ -115,44 +163,128 @@ export default function PadelPlayersScreen() {
               most. In a Win ELO Americano or Win ELO Mexicano, only winning,
               drawing or losing counts.
             </Text>
-            {players.length > 0 && (
-              <View className="gap-2">
-                <View className="flex-row items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    icon={ChevronLeft}
-                    accessibilityLabel="Previous day"
-                    disabled={day <= firstDay}
-                    onPress={() => selectDay(addDays(day, -1))}
-                  />
-                  <Button
-                    variant="outline"
-                    icon={CalendarDays}
-                    className="h-10 flex-1"
-                    accessibilityLabel={`Choose a day, ${label} is shown`}
-                    onPress={() => setIsPickerOpen(true)}
-                  >
-                    {label}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    icon={ChevronRight}
-                    accessibilityLabel="Next day"
-                    disabled={isToday}
-                    onPress={() => selectDay(addDays(day, 1))}
-                  />
-                </View>
-                <Text className="text-xs text-muted-foreground">
-                  {gamesOnDay === 0
-                    ? `No games ${isToday ? "today" : "this day"}, so no ratings changed.`
-                    : `${gamesOnDay} ${gamesOnDay === 1 ? "game" : "games"} ${isToday ? "today" : "this day"}. ${
-                        isToday
-                          ? "The change in rating is since the start of the day."
-                          : "Ratings are from the end of the day, with the change during it."
-                      }`}
-                </Text>
+            {hasAnyPlayers && (
+              <View className="gap-3">
+                {hasTimeline && (
+                  <View className="flex-row rounded-lg border border-border bg-muted/50 p-0.5">
+                    <Pressable
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: mode === "day" }}
+                      onPress={() => setMode("day")}
+                      className={cn(
+                        "flex-1 items-center rounded-md py-1.5",
+                        mode === "day" && "bg-background",
+                      )}
+                    >
+                      <Text
+                        className={cn(
+                          "text-xs font-medium",
+                          mode === "day"
+                            ? "text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        All time
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: mode === "month" }}
+                      onPress={() => setMode("month")}
+                      className={cn(
+                        "flex-1 items-center rounded-md py-1.5",
+                        mode === "month" && "bg-background",
+                      )}
+                    >
+                      <Text
+                        className={cn(
+                          "text-xs font-medium",
+                          mode === "month"
+                            ? "text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        Monthly
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+
+                {mode === "day" ? (
+                  <View className="gap-2">
+                    <View className="flex-row items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        icon={ChevronLeft}
+                        accessibilityLabel="Previous day"
+                        disabled={day <= firstDay}
+                        onPress={() => selectDay(addDays(day, -1))}
+                      />
+                      <Button
+                        variant="outline"
+                        icon={CalendarDays}
+                        className="h-10 flex-1"
+                        accessibilityLabel={`Choose a day, ${dayButtonLabel} is shown`}
+                        onPress={() => setIsPickerOpen(true)}
+                      >
+                        {dayButtonLabel}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        icon={ChevronRight}
+                        accessibilityLabel="Next day"
+                        disabled={isToday}
+                        onPress={() => selectDay(addDays(day, 1))}
+                      />
+                    </View>
+                    <Text className="text-xs text-muted-foreground">
+                      {gamesOnDay === 0
+                        ? `No games ${isToday ? "today" : "this day"}, so no ratings changed.`
+                        : `${gamesOnDay} ${gamesOnDay === 1 ? "game" : "games"} ${isToday ? "today" : "this day"}. ${
+                            isToday
+                              ? "The change in rating is since the start of the day."
+                              : "Ratings are from the end of the day, with the change during it."
+                          }`}
+                    </Text>
+                  </View>
+                ) : (
+                  <View className="gap-2">
+                    <View className="flex-row items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        icon={ChevronLeft}
+                        accessibilityLabel="Previous month"
+                        disabled={month <= firstMonth}
+                        onPress={() => selectMonth(shiftMonth(month, -1))}
+                      />
+                      <Button
+                        variant="outline"
+                        icon={CalendarDays}
+                        className="h-10 flex-1"
+                        accessibilityLabel={`Choose a month, ${monthButtonLabel} is shown`}
+                        onPress={() => setIsMonthPickerOpen(true)}
+                      >
+                        {monthButtonLabel}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        icon={ChevronRight}
+                        accessibilityLabel="Next month"
+                        disabled={month >= maxMonth}
+                        onPress={() => selectMonth(shiftMonth(month, 1))}
+                      />
+                    </View>
+                    <Text className="text-xs text-muted-foreground">
+                      {gamesInMonth === 0
+                        ? `No games in ${monthButtonLabel}.`
+                        : `${gamesInMonth} ${gamesInMonth === 1 ? "game" : "games"} in ${monthButtonLabel}. Stats and rating changes are for this month.`}
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
           </View>
@@ -164,7 +296,16 @@ export default function PadelPlayersScreen() {
             player={item}
             rank={index + 1}
             isYou={item.key === myKey}
-            isToday={isToday}
+            changeSuffix={
+              mode === "month"
+                ? isThisMonth
+                  ? " this month"
+                  : ""
+                : isToday
+                  ? " today"
+                  : ""
+            }
+            month={mode === "month" ? month : undefined}
           />
         )}
         ListEmptyComponent={
@@ -172,6 +313,12 @@ export default function PadelPlayersScreen() {
             <Spinner className="py-16" />
           ) : error ? (
             <ErrorState error={error} onRetry={refetch} />
+          ) : hasAnyPlayers && mode === "month" ? (
+            <View className="items-center gap-1 rounded-xl border border-dashed border-border px-6 py-12">
+              <Text className="text-sm text-muted-foreground">
+                No games played in {monthButtonLabel}.
+              </Text>
+            </View>
           ) : (
             <View className="items-center gap-1 px-6 py-16">
               <Icon
@@ -205,6 +352,16 @@ export default function PadelPlayersScreen() {
         onSelect={selectDay}
         onClose={() => setIsPickerOpen(false)}
       />
+      <MonthPicker
+        visible={isMonthPickerOpen}
+        selected={month}
+        firstMonth={firstMonth}
+        maxMonth={maxMonth}
+        thisMonth={thisMonth}
+        gameMonths={gameMonths}
+        onSelect={selectMonth}
+        onClose={() => setIsMonthPickerOpen(false)}
+      />
     </>
   );
 }
@@ -214,14 +371,15 @@ function PlayerRow({
   player,
   rank,
   isYou,
-  isToday,
+  changeSuffix,
+  month,
 }: {
   spaceId: string;
   player: PadelPlayerOnDay;
   rank: number;
   isYou: boolean;
-  /** Whether the day shown is today */
-  isToday: boolean;
+  changeSuffix: string;
+  month?: string;
 }) {
   const { change } = player;
 
@@ -231,7 +389,9 @@ function PlayerRow({
       onPress={() =>
         router.push({
           pathname: "/padel/spaces/[spaceId]/players/[playerKey]",
-          params: { spaceId, playerKey: player.key },
+          params: month
+            ? { spaceId, playerKey: player.key, month }
+            : { spaceId, playerKey: player.key },
         })
       }
       className="flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 active:bg-accent"
@@ -281,7 +441,7 @@ function PlayerRow({
             style={{ fontVariant: ["tabular-nums"] }}
           >
             {signed(change)}
-            {isToday ? " today" : ""}
+            {changeSuffix}
           </Text>
         )}
       </View>

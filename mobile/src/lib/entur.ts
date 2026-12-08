@@ -23,6 +23,9 @@ const GEOCODER_URL = "https://api.entur.io/geocoder/v1/autocomplete";
 /** A vehicle position older than this isn't trusted over the stop times */
 const VEHICLE_MAX_AGE_MS = 2 * 60 * 1000;
 
+/** A bus without live data is still followed this long after its timetable time */
+export const NO_LIVE_GRACE_MS = 5 * 60 * 1000;
+
 export type { ServiceSituation } from "./bus-utils";
 
 export interface BusStop {
@@ -89,6 +92,8 @@ export interface TripCall {
   latitude: number | null;
   longitude: number | null;
   aimedArrival: Date;
+  /** When the bus is scheduled to leave by the timetable (defaults to aimedArrival if absent) */
+  aimedDeparture?: Date;
   expectedArrival: Date;
   expectedDeparture: Date;
   /** Set once the bus has got there, with real-time data */
@@ -102,13 +107,19 @@ export interface TripCall {
 
 /** Where the bus is, from its GPS */
 export interface VehiclePosition {
-  /** The stop it last passed, or is at, from 0 */
+  /** The stop it last passed, or is at, from 0 (-1 when order is unavailable) */
   lastStopPosition: number;
+  /** Quay id of `monitoredCall` when Entur provides it, to validate or resolve `lastStopPosition` */
+  stopPointRef?: string | null;
   atStop: boolean;
   /** 0-1, how far it has come from that stop to the next */
   progressToNext: number | null;
   latitude: number;
   longitude: number;
+  /** Direction of travel in degrees clockwise from north (0–360) */
+  bearing?: number | null;
+  /** Reported schedule delay in seconds (positive = late) */
+  delaySeconds?: number | null;
   updatedAt: Date;
 }
 
@@ -118,6 +129,25 @@ export interface ActiveVehicle extends VehiclePosition {
   journeyId: string;
   /** The day the trip is run on, null when Entur doesn't say */
   date: string | null;
+  /** Public line number like "14", when Entur provides it */
+  line?: string | null;
+  /** Line ref like "ATB:Line:2_14", when Entur provides it */
+  lineRef?: string | null;
+}
+
+/** A recent or upcoming bus call observed at a quay, used to measure live corridor congestion */
+export interface QuayCall {
+  quayId: string;
+  journeyId: string;
+  line: string | null;
+  aimedArrival: Date;
+  aimedDeparture: Date;
+  expectedArrival: Date;
+  expectedDeparture: Date;
+  actualArrival: Date | null;
+  actualDeparture: Date | null;
+  realtime: boolean;
+  cancelled: boolean;
 }
 
 export async function searchStops(text: string): Promise<BusStop[]> {
@@ -384,6 +414,7 @@ query Trip($id: String!, $date: Date!) {
       realtime
       cancellation
       aimedArrivalTime
+      aimedDepartureTime
       expectedArrivalTime
       expectedDepartureTime
       actualArrivalTime
@@ -413,6 +444,7 @@ interface TripData {
       realtime: boolean;
       cancellation: boolean;
       aimedArrivalTime: string;
+      aimedDepartureTime?: string | null;
       expectedArrivalTime: string;
       expectedDepartureTime: string;
       actualArrivalTime: string | null;
@@ -463,6 +495,9 @@ export async function fetchTripInfo(
         latitude: call.quay.latitude,
         longitude: call.quay.longitude,
         aimedArrival: new Date(call.aimedArrivalTime),
+        aimedDeparture: new Date(
+          call.aimedDepartureTime ?? call.aimedArrivalTime,
+        ),
         expectedArrival: new Date(call.expectedArrivalTime),
         expectedDeparture: new Date(call.expectedDepartureTime),
         actualArrival: call.actualArrivalTime
@@ -509,9 +544,11 @@ const VEHICLE_QUERY = `
 query Vehicle($codespace: String!, $id: String!) {
   vehicles(codespaceId: $codespace, serviceJourneyId: $id) {
     lastUpdated
+    bearing
+    delay
     location { latitude longitude }
     progressBetweenStops { percentage }
-    monitoredCall { order vehicleAtStop }
+    monitoredCall { order vehicleAtStop stopPointRef }
     serviceJourney { date }
   }
 }`;
@@ -520,9 +557,12 @@ const ACTIVE_VEHICLES_QUERY = `
 query Vehicles($codespace: String!) {
   vehicles(codespaceId: $codespace) {
     lastUpdated
+    bearing
+    delay
     location { latitude longitude }
     progressBetweenStops { percentage }
-    monitoredCall { order vehicleAtStop }
+    monitoredCall { order vehicleAtStop stopPointRef }
+    line { lineRef publicCode }
     serviceJourney { id date }
   }
 }`;
@@ -530,26 +570,46 @@ query Vehicles($codespace: String!) {
 interface VehicleData {
   vehicles: {
     lastUpdated: string;
+    bearing?: number | null;
+    delay?: number | null;
     location: { latitude: number; longitude: number };
     progressBetweenStops: { percentage: number | null } | null;
-    monitoredCall: { order: number; vehicleAtStop: boolean | null } | null;
+    monitoredCall: {
+      order: number | null;
+      vehicleAtStop: boolean | null;
+      stopPointRef?: string | null;
+    } | null;
+    line?: { lineRef?: string | null; publicCode?: string | null } | null;
     serviceJourney: { id?: string | null; date: string | null } | null;
   }[];
 }
 
 function toVehiclePosition(
   vehicle: VehicleData["vehicles"][number],
+  requireCall = true,
 ): VehiclePosition | null {
-  if (!vehicle.monitoredCall) return null;
+  if (requireCall && !vehicle.monitoredCall) return null;
+  const order = vehicle.monitoredCall?.order;
+  const stopPointRef = vehicle.monitoredCall?.stopPointRef ?? null;
+  if (requireCall && order == null && !stopPointRef) return null;
   const percentage = vehicle.progressBetweenStops?.percentage;
   return {
-    // Counted from 1
-    lastStopPosition: vehicle.monitoredCall.order - 1,
-    atStop: vehicle.monitoredCall.vehicleAtStop ?? false,
+    // Counted from 1; -1 when order is omitted and only stopPointRef/GPS is known
+    lastStopPosition: order != null ? order - 1 : -1,
+    stopPointRef,
+    atStop: vehicle.monitoredCall?.vehicleAtStop ?? false,
     progressToNext:
       percentage == null ? null : Math.max(0, Math.min(1, percentage / 100)),
     latitude: vehicle.location.latitude,
     longitude: vehicle.location.longitude,
+    bearing:
+      vehicle.bearing != null && Number.isFinite(vehicle.bearing)
+        ? vehicle.bearing
+        : null,
+    delaySeconds:
+      vehicle.delay != null && Number.isFinite(vehicle.delay)
+        ? vehicle.delay
+        : null,
     updatedAt: new Date(vehicle.lastUpdated),
   };
 }
@@ -581,9 +641,9 @@ export async function fetchVehicle(
         (!candidate.serviceJourney?.date ||
           candidate.serviceJourney.date === date),
     )
-    .sort((a, b) => b.lastUpdated.localeCompare(a.lastUpdated))[0];
+    .sort((a, b) => Date.parse(b.lastUpdated) - Date.parse(a.lastUpdated))[0];
   if (!vehicle) return null;
-  const position = toVehiclePosition(vehicle);
+  const position = toVehiclePosition(vehicle, true);
   if (
     !position ||
     Date.now() - position.updatedAt.getTime() > VEHICLE_MAX_AGE_MS
@@ -607,7 +667,7 @@ export async function fetchActiveVehicles(
     8_000,
   );
   return vehicles.flatMap((vehicle) => {
-    const position = toVehiclePosition(vehicle);
+    const position = toVehiclePosition(vehicle, false);
     const journeyId = vehicle.serviceJourney?.id;
     if (!position || !journeyId) return [];
     return [
@@ -615,9 +675,106 @@ export async function fetchActiveVehicles(
         ...position,
         journeyId,
         date: vehicle.serviceJourney?.date ?? null,
+        line: vehicle.line?.publicCode ?? null,
+        lineRef: vehicle.line?.lineRef ?? null,
       },
     ];
   });
+}
+
+const QUAY_CALLS_QUERY = `
+query QuayCalls($ids: [String!]!, $startTime: DateTime!, $timeRange: Int!) {
+  quays(ids: $ids) {
+    id
+    estimatedCalls(
+      startTime: $startTime
+      timeRange: $timeRange
+      numberOfDepartures: 25
+      includeCancelledTrips: true
+    ) {
+      realtime
+      cancellation
+      aimedArrivalTime
+      aimedDepartureTime
+      expectedArrivalTime
+      expectedDepartureTime
+      actualArrivalTime
+      actualDepartureTime
+      serviceJourney { id line { publicCode } }
+    }
+  }
+}`;
+
+interface QuayCallsData {
+  quays: (
+    | {
+        id: string;
+        estimatedCalls: {
+          realtime: boolean;
+          cancellation: boolean;
+          aimedArrivalTime: string;
+          aimedDepartureTime: string;
+          expectedArrivalTime: string;
+          expectedDepartureTime: string;
+          actualArrivalTime: string | null;
+          actualDepartureTime: string | null;
+          serviceJourney: {
+            id: string;
+            line: { publicCode: string | null } | null;
+          };
+        }[];
+      }
+    | null
+  )[];
+}
+
+/**
+ * Recent and upcoming bus calls across a set of quays in a single query.
+ * Used to measure live bus-only travel times along a corridor (automatically
+ * respecting dedicated bus lanes).
+ */
+export async function fetchQuayCalls(
+  quayIds: string[],
+  startTimeMs: number,
+  timeRangeSeconds = 1800,
+): Promise<Map<string, QuayCall[]>> {
+  const uniqueIds = [...new Set(quayIds)].slice(0, 15);
+  const byQuay = new Map<string, QuayCall[]>();
+  if (uniqueIds.length === 0) return byQuay;
+  const { quays } = await enturGraphql<QuayCallsData>(
+    JOURNEY_PLANNER_URL,
+    QUAY_CALLS_QUERY,
+    {
+      ids: uniqueIds,
+      startTime: new Date(startTimeMs).toISOString(),
+      timeRange: timeRangeSeconds,
+    },
+    8_000,
+  );
+  for (const quay of quays) {
+    if (!quay) continue;
+    byQuay.set(
+      quay.id,
+      quay.estimatedCalls.map((call) => ({
+        quayId: quay.id,
+        journeyId: call.serviceJourney.id,
+        line: call.serviceJourney.line?.publicCode ?? null,
+        aimedArrival: new Date(call.aimedArrivalTime),
+        aimedDeparture: new Date(call.aimedDepartureTime),
+        expectedArrival: new Date(call.expectedArrivalTime),
+        expectedDeparture: new Date(call.expectedDepartureTime),
+        actualArrival: call.actualArrivalTime
+          ? new Date(call.actualArrivalTime)
+          : null,
+        actualDeparture: call.actualDepartureTime
+          ? new Date(call.actualDepartureTime)
+          : null,
+        realtime: call.realtime,
+        cancelled: call.cancellation,
+      })),
+    );
+  }
+  return byQuay;
 }
 
 export type BusStatus =
@@ -652,11 +809,40 @@ export interface BusProgress {
   /** Whether the bus sends its position, otherwise the times are used */
   hasPosition: boolean;
   realtime: boolean;
+  /** Whether only the timetable is known, with no position or real-time times */
+  noLive: boolean;
 }
 
 /** When the bus left a stop, or should leave it */
 const departedAt = (call: TripCall) =>
   call.actualDeparture ?? call.expectedDeparture;
+
+/**
+ * Resolves a vehicle's stop index in `calls`, preferring `stopPointRef` match
+ * when `monitoredCall.order` is missing or out of sync with `stopPositionInPattern`.
+ */
+export function resolveVehicleStopPosition(
+  calls: TripCall[],
+  vehicle: VehiclePosition,
+): number {
+  const raw = vehicle.lastStopPosition;
+  if (vehicle.stopPointRef) {
+    const matches = calls.filter((call) => call.quayId === vehicle.stopPointRef);
+    if (matches.length === 1) return matches[0].position;
+    if (matches.length > 1) {
+      if (raw >= 0) {
+        return matches.reduce((best, call) =>
+          Math.abs(call.position - raw) < Math.abs(best.position - raw)
+            ? call
+            : best,
+        ).position;
+      }
+      // Prefer the latest stop that has already been visited/expected
+      return matches[0].position;
+    }
+  }
+  return raw;
+}
 
 /**
  * Works out how far a bus has come, towards the stop at `stopPosition`.
@@ -674,6 +860,15 @@ export function getBusProgress(
   const previousStop =
     calls.filter((call) => call.position < stopPosition).at(-1) ?? null;
   const realtime = stop.realtime;
+  const vehicleStopPos = vehicle
+    ? resolveVehicleStopPosition(calls, vehicle)
+    : -1;
+  const hasPosition = vehicle !== null && vehicleStopPos >= 0;
+  const noLive =
+    !realtime &&
+    !hasPosition &&
+    stop.actualArrival === null &&
+    stop.actualDeparture === null;
 
   // The stops it has got to. A bus can be ahead of its GPS, or the other way
   // round, so whichever has got furthest wins.
@@ -684,22 +879,25 @@ export function getBusProgress(
     const hasPassed =
       call.actualArrival !== null ||
       call.actualDeparture !== null ||
-      // Without real-time data, the timetable is all there is
-      (!call.realtime && departedAt(call).getTime() <= now);
+      // Without real-time data or live GPS, the timetable is all there is
+      (!call.realtime &&
+        !hasPosition &&
+        departedAt(call).getTime() +
+          (noLive && call.position >= stopPosition ? NO_LIVE_GRACE_MS : 0) <=
+          now);
     if (hasPassed && call.position > passedPosition) {
       passedPosition = call.position;
       atStop = call.actualDeparture === null && call.actualArrival !== null;
       confirmedDepartedAtPassed = call.actualDeparture !== null;
     }
   }
-  const hasPosition = vehicle !== null;
-  if (vehicle) {
-    if (vehicle.lastStopPosition > passedPosition) {
+  if (vehicle && vehicleStopPos >= 0) {
+    if (vehicleStopPos > passedPosition) {
       // Its GPS is ahead of the stop times
       atStop = vehicle.atStop;
-      passedPosition = vehicle.lastStopPosition;
+      passedPosition = vehicleStopPos;
     } else if (
-      vehicle.lastStopPosition === passedPosition &&
+      vehicleStopPos === passedPosition &&
       !confirmedDepartedAtPassed
     ) {
       // Only update atStop if stop times haven't already confirmed departure
@@ -720,14 +918,17 @@ export function getBusProgress(
     stopsAway,
     hasPosition,
     realtime,
+    noLive,
   };
   const arrival = stop.expectedArrival.getTime();
 
   if (stop.cancelled) {
     return { ...base, status: "cancelled", segment: null };
   }
-  // Without real-time data it's assumed to be there a minute late at most
-  const isLateWithoutData = !realtime && now > arrival + 60 * 1000;
+  // Without live data, the bus may be running late, so it's followed for a
+  // little while after its timetable time before it's given up on
+  const isLateWithoutData =
+    noLive && now >= stop.expectedDeparture.getTime() + NO_LIVE_GRACE_MS;
   if (passedPosition === stopPosition && atStop) {
     return { ...base, status: "here", stopsAway: 0, segment: null };
   }
@@ -751,7 +952,7 @@ export function getBusProgress(
 
   // Between the stop before yours and yours
   let fraction: number;
-  if (vehicle?.lastStopPosition === previousStop.position) {
+  if (vehicle && vehicleStopPos === previousStop.position) {
     fraction = vehicle.progressToNext ?? 0;
   } else {
     const start = departedAt(previousStop).getTime();

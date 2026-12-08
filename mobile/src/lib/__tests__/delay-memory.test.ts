@@ -196,6 +196,36 @@ describe("delay memory", () => {
     );
   });
 
+  it("returns the same array reference from observeCalls when nothing changed", () => {
+    const leg = busLeg();
+    const t0 = leg.start - 10 * MIN;
+    const records = observeLeg([], leg, t0);
+    const unchanged = observeCalls(
+      records,
+      leg.journeyId!,
+      [
+        {
+          position: leg.fromPosition!,
+          quayId: leg.from.quayId!,
+          name: leg.from.name,
+          platform: leg.from.platform,
+          latitude: leg.from.latitude,
+          longitude: leg.from.longitude,
+          aimedArrival: new Date(leg.aimedStart!),
+          expectedArrival: new Date(leg.start),
+          expectedDeparture: new Date(leg.start),
+          actualArrival: null,
+          actualDeparture: null,
+          realtime: true,
+          cancelled: false,
+          situations: [],
+        },
+      ],
+      t0 + 5_000, // Within SNAPSHOT_EVERY_MS -> no new snapshot
+    );
+    assert.equal(unchanged, records);
+  });
+
   it("quantile goes between the values", () => {
     assert.equal(quantile([4, 1, 3, 2], 0), 1);
     assert.equal(quantile([4, 1, 3, 2], 1), 4);

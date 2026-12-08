@@ -25,8 +25,12 @@ export interface BusLiveActivityState {
   progressStart: number | null;
   progressEnd: number | null;
   realtime: boolean;
+  /** Whether only the timetable is known, with no live position or times */
+  noLive: boolean;
   /** Whether the bus can be seen from the stop now */
   inSight: boolean;
+  /** Overrides `attributes.stopName` once tracking an alighting stop */
+  targetStopName?: string | null;
 }
 
 /** What the trip's Live Activity shows, see JourneyAttributes.swift */
@@ -56,6 +60,10 @@ export interface JourneyLiveActivityState {
   /** In seconds since 1970 */
   arrival: number | null;
   inSight: boolean;
+  /** Whether the bus is known only from the timetable */
+  noLiveTracking: boolean;
+  /** Whether its timetable time has passed while it's still being followed */
+  mayHaveLeft: boolean;
   progressStart: number | null;
   progressEnd: number | null;
   /** Like "6 min faster route found" */
@@ -88,6 +96,10 @@ export interface DeviceLocation {
   accuracy: number;
   /** When it was there, in ms since 1970 */
   timestamp: number;
+  /** Ground speed in m/s when known */
+  speed?: number | null;
+  /** Direction of travel in degrees clockwise from north (0–360) when known */
+  course?: number | null;
 }
 
 /** A shop, a restaurant or an address, from Apple Maps */

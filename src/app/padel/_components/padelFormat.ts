@@ -50,8 +50,39 @@ export const pointShare = (record: PadelRecord) =>
   `${Math.round(padelPointShare(record) * 100)}%`;
 
 /** `basePath` is the players list, private or shared */
-export const playerHref = (key: string, basePath: string) =>
-  `${basePath}/${encodeURIComponent(key)}`;
+export const playerHref = (
+  key: string,
+  basePath: string,
+  month?: string | null,
+) => {
+  const path = `${basePath}/${encodeURIComponent(key)}`;
+  return month ? `${path}?month=${encodeURIComponent(month)}` : path;
+};
+
+/** Whether a string is a `YYYY-MM` calendar month key */
+export const isValidPadelMonth = (value: string | null): value is string =>
+  value !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+
+/** Current calendar month in local time, like `2026-11` */
+export const currentLocalMonth = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+/** Shifts a `YYYY-MM` month key by `delta` months */
+export const shiftPadelMonth = (month: string, delta: number) => {
+  const [year, m] = month.split("-").map(Number);
+  const shifted = new Date(Date.UTC(year, m - 1 + delta, 1));
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+
+/** Like `November 2026` */
+export const formatPadelMonth = (month: string) => {
+  const [year, m] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, m - 1, 1)));
+};
 
 /** A space's page. Its players list is at `/players`, a new game at `/new`. */
 export const padelSpacePath = (spaceId: string) => `/padel/spaces/${spaceId}`;

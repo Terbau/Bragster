@@ -134,16 +134,24 @@ public class BusLiveActivityModule: Module {
       BusBackgroundRunner.shared.setLowPowerLocation(lowPower)
     }.runOnQueue(.main)
 
-    /// Where you last were, with `accuracy` in metres and `timestamp` in ms
-    /// since 1970. Empty before the GPS has found it.
+    /// Where you last were, with `accuracy` in metres, `timestamp` in ms
+    /// since 1970, and optional `speed` (m/s) and `course` (degrees) when
+    /// CoreLocation knows them. Empty before the GPS has found it.
     AsyncFunction("getLocationAsync") { () -> [String: Double] in
       guard let location = BusBackgroundRunner.shared.lastLocation else { return [:] }
-      return [
+      var result: [String: Double] = [
         "latitude": location.coordinate.latitude,
         "longitude": location.coordinate.longitude,
         "accuracy": location.horizontalAccuracy,
         "timestamp": location.timestamp.timeIntervalSince1970 * 1000,
       ]
+      if location.speed >= 0 {
+        result["speed"] = location.speed
+      }
+      if location.course >= 0 {
+        result["course"] = location.course
+      }
+      return result
     }.runOnQueue(.main)
 
     /// Shops, restaurants and other places called something like `query`,

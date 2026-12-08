@@ -84,6 +84,12 @@ export interface TripLeg {
   /** For a bus: when it gets there by the timetable, in ms */
   aimedEnd?: number | null;
   /**
+   * Set on a bus found by hurrying: how much earlier it leaves than you get
+   * there at your normal walking pace. Only on routes outside the normal
+   * plan, and only when the bus is late enough to make it worth a run.
+   */
+  tightMs?: number | null;
+  /**
    * For the first bus of a route: when it's likely to really leave, when
    * that's earlier than it shows, like a bus that usually makes up for its
    * delay. Set by journey.ts, see delay-memory.ts.
@@ -253,7 +259,7 @@ interface Candidate {
   isAllowed: boolean;
 }
 
-type Rental = "scooter_rental" | "bike_rental";
+type Rental = "scooter_rental" | "bike_rental" | "foot";
 
 export interface PlanTripOptions {
   walkSpeed?: number;
@@ -261,6 +267,15 @@ export interface PlanTripOptions {
   /** Mostly by bus: long walks are avoided, also when they're quicker */
   preferTransit?: boolean;
 }
+
+/** A route is only worth showing as tight when you'd miss it by this much */
+export const TIGHT_MAX_SHORT_MS = 2 * 60 * 1000;
+/** ...and only when its bus is at least this late */
+export const TIGHT_MIN_DELAY_MS = 2 * 60 * 1000;
+/** Hurrying only surfaces routes no more than this slower than the current one */
+export const TIGHT_SLOW_MS = 2 * 60 * 1000;
+/** Slack at the stop before a bus is taken as missed */
+const TIGHT_GRACE_MS = 30 * 1000;
 
 /** How much worse walking is than riding, Entur's default and with `preferTransit` */
 const WALK_RELUCTANCE = 4;
@@ -308,9 +323,12 @@ async function fetchPatterns(
         : WALK_RELUCTANCE,
       // Rented all the way, to or from a stop, or not at all, whichever is
       // fastest. Left out, it's buses and walking.
-      modes: rental
-        ? { accessMode: rental, egressMode: rental, directMode: rental }
-        : null,
+      modes:
+        rental === "foot"
+          ? { directMode: "foot", transportModes: [] }
+          : rental
+            ? { accessMode: rental, egressMode: rental, directMode: rental }
+            : null,
       networks: networks ? { rentalNetworks: networks } : null,
     },
     10_000,
@@ -528,6 +546,152 @@ export async function planTrip(
     return true;
   });
   return options.preferTransit ? preferTransit(unique) : unique;
+}
+
+/**
+ * Direct street-network walk from `from` to `to` (used to evaluate getting
+ * off a congested bus early and walking the rest of the way).
+ */
+export async function planWalk(
+  from: TripOrigin,
+  to: Coordinates & { name: string },
+  when: number,
+  walkSpeed = WALK_SPEED,
+): Promise<TripPattern | null> {
+  const candidates = await fetchPatterns(from, to, when, "foot", {
+    walkSpeed,
+  }).catch(() => []);
+  const walkOnly = candidates
+    .filter(
+      (candidate) =>
+        candidate.isAllowed &&
+        !candidate.isCancelled &&
+        candidate.pattern.legs.length > 0 &&
+        candidate.pattern.legs.every((leg) => !isTransit(leg) && !leg.rented),
+    )
+    .map((candidate) => candidate.pattern)
+    .sort((a, b) => a.end - b.end);
+  return walkOnly[0] ?? null;
+}
+
+/** A bus on a route found by hurrying that leaves a little too early */
+export interface TightLeg {
+  /** Its index in the route */
+  index: number;
+  /** How many ms before you'd get there it leaves */
+  shortMs: number;
+  line: string;
+}
+
+/**
+ * How `pattern` falls apart at `walkSpeed`, when it was found at a quicker
+ * pace: the first bus it leaves you a little too late for, or null when it
+ * holds. A route that misses a bus by more than `maxShortMs` isn't tight,
+ * it's just not a route for you.
+ */
+export function tightnessAt(
+  pattern: TripPattern,
+  walkSpeed: number,
+  maxShortMs = TIGHT_MAX_SHORT_MS,
+): TightLeg | null {
+  let time = pattern.legs[0]?.start ?? pattern.start;
+  let tight: TightLeg | null = null;
+  for (let index = 0; index < pattern.legs.length; index++) {
+    const leg = pattern.legs[index];
+    if (isTransit(leg)) {
+      // Positive when you arrive at the stop *after* the bus leaves (i.e. short by shortMs)
+      const shortMs = time - leg.start;
+      if (shortMs > TIGHT_GRACE_MS) {
+        if (shortMs > maxShortMs) return null;
+        tight ??= { index, shortMs, line: leg.line ?? "?" };
+      }
+      // Even if it's a little too early, carry on from when it gets there
+      time = Math.max(time, leg.end);
+    } else {
+      if (leg.rented) return null;
+      const duration =
+        leg.distance > 0
+          ? (leg.distance / walkSpeed) * 1000
+          : leg.end - leg.start;
+      time += Math.max(0, duration);
+    }
+  }
+  return tight;
+}
+
+export interface TightTripOptions {
+  /** Mostly by bus, as for the route itself */
+  preferTransit?: boolean;
+  /** The route already picked, so only ways at least as quick are found */
+  benchmarkEnd?: number | null;
+}
+
+/**
+ * `pattern` marked as one to run for, when its first missed bus is late
+ * enough and the route isn't much slower than the one picked. Null when it
+ * isn't worth showing.
+ */
+export function asTightTrip(
+  pattern: TripPattern,
+  walkSpeed: number,
+  options: TightTripOptions = {},
+): TripPattern | null {
+  // Rented rides have their own pace, which this doesn't work out
+  if (pattern.legs.some((leg) => leg.rented)) return null;
+  const missed = tightnessAt(pattern, walkSpeed);
+  if (!missed) return null;
+  const bus = pattern.legs[missed.index];
+  // Only a known delay can make a too-tight bus catchable
+  if (!bus.realtime || bus.aimedStart == null) return null;
+  if (bus.start - bus.aimedStart < TIGHT_MIN_DELAY_MS) return null;
+  if (
+    options.benchmarkEnd != null &&
+    pattern.end > options.benchmarkEnd + TIGHT_SLOW_MS
+  ) {
+    return null;
+  }
+  const legs = [...pattern.legs];
+  legs[missed.index] = { ...bus, tightMs: missed.shortMs };
+  return { ...pattern, legs };
+}
+
+/**
+ * Ways that are a couple of minutes too tight at `walkSpeed` to be in the
+ * normal plan, but that a bus running late makes catchable. Found by asking
+ * Entur to walk a little faster: the first bus on those routes leaves just
+ * after you'd get there at your real pace. Only routes whose bus is at least
+ * a couple of minutes late are kept, so they're worth showing.
+ */
+export async function planTightTrips(
+  from: TripOrigin,
+  to: Coordinates & { name: string },
+  when: number,
+  walkSpeed: number,
+  options: TightTripOptions = {},
+): Promise<TripPattern[]> {
+  // At a stop, there's no walk to be a little too slow for
+  if ("quayId" in from) return [];
+  // A brisk run, so even a couple of minutes short is found. The route is
+  // timed again at your real pace below.
+  const fastWalkSpeed = Math.min(2.4, walkSpeed * 2);
+  if (fastWalkSpeed <= walkSpeed) return [];
+
+  const candidates = await fetchPatterns(from, to, when, null, {
+    walkSpeed: fastWalkSpeed,
+    preferTransit: options.preferTransit,
+  });
+  const seenRoutes = new Set<string>();
+  const tight: TripPattern[] = [];
+  for (const candidate of candidates) {
+    if (!candidate.isAllowed || candidate.isCancelled) continue;
+    const pattern = asTightTrip(candidate.pattern, walkSpeed, options);
+    if (!pattern) continue;
+    const key = routeKey(pattern);
+    if (seenRoutes.has(key)) continue;
+    seenRoutes.add(key);
+    tight.push(pattern);
+  }
+  return tight.sort((a, b) => a.end - b.end).slice(0, 3);
 }
 
 /** How far a route walks, in metres, not counting rides on rented ones */

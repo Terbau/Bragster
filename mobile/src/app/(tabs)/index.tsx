@@ -3,7 +3,6 @@ import { type Href, Link } from "expo-router";
 import {
   Bus,
   type LucideIcon,
-  Newspaper,
   Plus,
   Receipt,
   Volleyball,
@@ -29,14 +28,6 @@ const tools: {
     description:
       "Scan a receipt, assign items to people, and see exactly who owes what.",
     accent: ["#3b82f6", "#8b5cf6"],
-  },
-  {
-    href: "/vg",
-    icon: Newspaper,
-    title: "VG (spoilerfri)",
-    description:
-      "VG.no uten VM-spoilere. Overskrifter skjules og erstattes med * inntil du velger å se dem.",
-    accent: ["#ef4444", "#b91c1c"],
   },
   {
     href: "/padel",

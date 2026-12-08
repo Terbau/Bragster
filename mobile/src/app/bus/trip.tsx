@@ -12,6 +12,7 @@ import {
   EyeOff,
   LocateOff,
   Smartphone,
+  WifiOff,
   X,
 } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -48,6 +49,7 @@ import {
   type Departure,
   fetchDepartures,
   getSegmentFraction,
+  NO_LIVE_GRACE_MS,
   type TripCall,
 } from "@/lib/entur";
 import { toast } from "@/lib/toast";
@@ -322,6 +324,14 @@ function ProgressCard({
               <Text className="text-xs font-semibold text-white">In sight</Text>
             </View>
           )}
+          {progress.noLive && (
+            <View className="mb-2 flex-row items-center gap-1.5 self-start rounded-full bg-amber-500 px-2.5 py-1">
+              <Icon as={WifiOff} size={13} className="text-black" />
+              <Text className="text-xs font-semibold text-black">
+                No live tracking
+              </Text>
+            </View>
+          )}
           {isAlighting && (
             <View className="mb-2 flex-row items-center gap-1.5 self-start rounded-full bg-red-600 px-2.5 py-1">
               <Icon as={Bell} size={12} className="text-white" />
@@ -337,6 +347,18 @@ function ProgressCard({
             <Text className="mt-1 text-xs text-muted-foreground">
               Expected {formatClock(stop.expectedArrival)}
               {delay ? ` · ${delay}` : ""}
+            </Text>
+          )}
+          {progress.noLive && (
+            <Text className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+              Timetable only
+              {isOnItsWay && now >= stop.expectedDeparture.getTime()
+                ? ` · may have left, still following until ${formatClock(
+                    new Date(
+                      stop.expectedDeparture.getTime() + NO_LIVE_GRACE_MS,
+                    ),
+                  )}`
+                : ""}
             </Text>
           )}
         </View>

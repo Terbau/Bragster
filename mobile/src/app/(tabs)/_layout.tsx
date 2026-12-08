@@ -60,6 +60,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="vg"
         options={{
+          href: null,
           title: "VG",
           tabBarIcon: ({ color, size }) => <Newspaper color={color} size={size} />,
         }}

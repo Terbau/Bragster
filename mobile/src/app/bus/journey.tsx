@@ -22,6 +22,7 @@ import {
   Share2,
   Smartphone,
   Timer,
+  WifiOff,
   X,
   Zap,
 } from "lucide-react-native";
@@ -74,6 +75,7 @@ import {
   endJourney,
   finishStopover,
   getFinishableStopover,
+  getNearbyBusesForSwitch,
   type Journey,
   type JourneyState,
   leaveNow,
@@ -92,8 +94,11 @@ import {
   setUseRentals,
   showJourneyOnLockScreen,
   type Stopover,
+  switchToActiveBus,
   useJourney,
 } from "@/lib/journey";
+import type { ActiveVehicle } from "@/lib/entur";
+import { formatCongestionNote } from "@/lib/bus-congestion";
 import {
   describeLeg,
   describePattern,
@@ -281,7 +286,7 @@ export default function JourneyScreen() {
         )}
 
         {step && (
-          <StepCard step={step}>
+          <StepCard step={step} congestion={state.congestion}>
             {finishable && (
               <Button
                 variant="outline"
@@ -298,42 +303,51 @@ export default function JourneyScreen() {
             )}
             {/* Manual state overrides when GPS or Entur realtime lags */}
             {!hasArrived && step.kind === "wait" && (
-              <View className="flex-row gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    markOnBus();
-                  }}
-                >
-                  {step.line ? `I’m on line ${step.line}` : "I’m on the bus"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="flex-1"
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    markMissedBus();
-                  }}
-                >
-                  Missed it
-                </Button>
+              <View className="gap-2">
+                <View className="flex-row gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      markOnBus();
+                    }}
+                  >
+                    {step.line ? `I’m on line ${step.line}` : "I’m on the bus"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="flex-1"
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      markMissedBus();
+                    }}
+                  >
+                    Missed it
+                  </Button>
+                </View>
+                <DifferentBusPicker />
               </View>
             )}
             {!hasArrived && step.kind === "ride" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  markGotOff();
-                }}
-              >
-                I got off
-              </Button>
+              <View className="gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    markGotOff();
+                  }}
+                >
+                  I got off
+                </Button>
+                <DifferentBusPicker label="I’m on a different bus" />
+              </View>
+            )}
+            {!hasArrived && step.kind === "walk" && (
+              <DifferentBusPicker label="Already on a bus?" />
             )}
             {!hasArrived && step.kind === "scheduled" && (
               <Button
@@ -390,6 +404,7 @@ export default function JourneyScreen() {
             destination={journey.destination}
             showsLocation={state.location !== null}
             vehicle={state.vehicle}
+            busApproach={state.busApproach}
             sightline={state.sightline}
             onChoose={chooseRoute}
           />
@@ -492,9 +507,11 @@ export default function JourneyScreen() {
 /** What to do now */
 function StepCard({
   step,
+  congestion,
   children,
 }: {
   step: JourneyStep;
+  congestion?: JourneyState["congestion"];
   /** Like a button to be done at a stop on the way */
   children?: ReactNode;
 }) {
@@ -511,6 +528,10 @@ function StepCard({
     step.kind === "rental" && step.vehicleMode === "bicycle"
       ? Bike
       : STEP_ICONS[step.kind];
+  const congestionLabel =
+    step.kind === "ride" || step.kind === "wait"
+      ? formatCongestionNote(congestion)
+      : null;
 
   return (
     <View className="gap-4 rounded-xl border border-border bg-card p-4">
@@ -533,6 +554,26 @@ function StepCard({
               <Text className="text-xs font-semibold text-white">In sight</Text>
             </View>
           )}
+          {step.noLiveTracking && (
+            <View className="mb-1.5 flex-row items-center gap-1.5 self-start rounded-full bg-amber-500 px-2.5 py-1">
+              <Icon as={WifiOff} size={13} className="text-black" />
+              <Text className="text-xs font-semibold text-black">
+                No live tracking
+              </Text>
+            </View>
+          )}
+          {congestionLabel && (
+            <View className="mb-1.5 flex-row items-center gap-1.5 self-start rounded-full bg-amber-500/20 px-2.5 py-1">
+              <Icon
+                as={Bus}
+                size={12}
+                className="text-amber-700 dark:text-amber-300"
+              />
+              <Text className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                {congestionLabel}
+              </Text>
+            </View>
+          )}
           <Text className="text-base font-semibold" numberOfLines={2}>
             {step.headline}
           </Text>
@@ -542,6 +583,14 @@ function StepCard({
               numberOfLines={2}
             >
               {step.detail}
+            </Text>
+          )}
+          {step.noLiveTracking && (
+            <Text className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+              Timetable only
+              {step.mayHaveLeft
+                ? " · may have left, still following it for up to 5 min"
+                : ""}
             </Text>
           )}
         </View>
@@ -588,6 +637,105 @@ function StepCard({
   );
 }
 
+/** Inline picker to manually select another nearby active bus you boarded */
+function DifferentBusPicker({ label = "I’m on a different bus" }: { label?: string }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const [buses, setBuses] = useState<
+    { vehicle: ActiveVehicle; distance: number }[]
+  >([]);
+
+  const toggle = async () => {
+    void Haptics.selectionAsync();
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    setLoading(true);
+    try {
+      const list = await getNearbyBusesForSwitch();
+      setBuses(list);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const pick = async (vehicle: ActiveVehicle) => {
+    void Haptics.selectionAsync();
+    setSwitchingId(vehicle.journeyId);
+    try {
+      const ok = await switchToActiveBus(vehicle);
+      if (ok) setOpen(false);
+      else toast.error("Couldn’t load that bus’s stops");
+    } finally {
+      setSwitchingId(null);
+    }
+  };
+
+  return (
+    <View className="gap-2">
+      <Button variant="ghost" size="sm" onPress={() => void toggle()}>
+        {open ? "Cancel" : label}
+      </Button>
+      {open && (
+        <View className="gap-1.5 rounded-lg border border-border bg-muted/40 p-2.5">
+          {loading ? (
+            <View className="flex-row items-center justify-center gap-2 py-2">
+              <Spinner />
+              <Text className="text-xs text-muted-foreground">
+                Finding nearby buses…
+              </Text>
+            </View>
+          ) : buses.length === 0 ? (
+            <Text className="py-1 text-center text-xs text-muted-foreground">
+              No active buses reporting GPS nearby
+            </Text>
+          ) : (
+            buses.map(({ vehicle, distance }) => {
+              const delayMin =
+                vehicle.delaySeconds != null
+                  ? Math.round(vehicle.delaySeconds / 60)
+                  : null;
+              return (
+                <Pressable
+                  key={vehicle.journeyId}
+                  disabled={switchingId !== null}
+                  onPress={() => void pick(vehicle)}
+                  className="flex-row items-center gap-2.5 rounded-lg bg-card px-3 py-2 active:opacity-70"
+                >
+                  <LineBadge line={vehicle.line ?? "?"} />
+                  <View className="min-w-0 flex-1">
+                    <Text className="text-sm font-medium" numberOfLines={1}>
+                      Line {vehicle.line ?? "?"}
+                    </Text>
+                    <Text className="text-xs text-muted-foreground">
+                      {formatDistance(distance)} away
+                      {delayMin != null && delayMin >= 2
+                        ? ` · +${delayMin} min late`
+                        : ""}
+                    </Text>
+                  </View>
+                  {switchingId === vehicle.journeyId ? (
+                    <Spinner />
+                  ) : (
+                    <Icon
+                      as={ChevronRight}
+                      size={16}
+                      className="text-muted-foreground"
+                    />
+                  )}
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** A route that gets there earlier, to switch to or not */
 function SuggestionCard({
   suggestion,
@@ -603,6 +751,11 @@ function SuggestionCard({
           <Text className="text-sm font-semibold">
             {minutes} min faster: there at {clock(suggestion.pattern.end)}
           </Text>
+          {suggestion.reason && (
+            <Text className="mt-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+              {suggestion.reason}
+            </Text>
+          )}
           <Text className="mt-0.5 text-sm text-muted-foreground">
             {describePattern(suggestion.pattern)}
           </Text>

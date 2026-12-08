@@ -27,9 +27,13 @@ struct BusArrivalAttributes: ActivityAttributes {
     var progressEnd: Double?
     /** Whether the times are real-time, or from the timetable */
     var realtime: Bool
+    /** Whether only the timetable is known, with no live position or times */
+    var noLive: Bool?
     /** Whether the bus can be seen from the stop now. Nil in activities
      started before this was added. */
     var inSight: Bool?
+    /** Overrides `attributes.stopName` once tracking an alighting stop */
+    var targetStopName: String?
   }
 
   var journeyId: String

@@ -78,11 +78,12 @@ private func statusText(
   _ attributes: BusArrivalAttributes,
   _ state: BusArrivalAttributes.ContentState
 ) -> String {
+  let stopName = state.targetStopName ?? attributes.stopName
   switch state.status {
   case "here":
-    return "At \(attributes.stopName) now"
+    return "At \(stopName) now"
   case "departed":
-    return "Has left \(attributes.stopName)"
+    return "Has left \(stopName)"
   case "cancelled":
     return "The trip is cancelled"
   default:
@@ -111,6 +112,13 @@ private struct StatusLine: View {
           .labelStyle(.titleAndIcon)
           .fontWeight(.semibold)
           .foregroundStyle(.green)
+          .layoutPriority(1)
+        Text("·")
+      } else if state.noLive == true {
+        Label("No live tracking", systemImage: "wifi.slash")
+          .labelStyle(.titleAndIcon)
+          .fontWeight(.semibold)
+          .foregroundStyle(.orange)
           .layoutPriority(1)
         Text("·")
       }
@@ -175,7 +183,7 @@ private struct SegmentProgress: View {
         Text(state.previousStop ?? "")
           .lineLimit(1)
         Spacer(minLength: 8)
-        Text(attributes.stopName)
+        Text(state.targetStopName ?? attributes.stopName)
           .lineLimit(1)
       }
       .font(.caption2)
@@ -257,6 +265,7 @@ private struct BusLockScreenView: View {
   }
 
   private var stopLabel: String {
+    if let target = state.targetStopName { return "Get off at \(target)" }
     if let platform = attributes.platform { return "\(attributes.stopName) \(platform)" }
     return attributes.stopName
   }
