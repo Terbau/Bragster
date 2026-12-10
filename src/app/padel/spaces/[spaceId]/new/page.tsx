@@ -52,6 +52,7 @@ export default async function NewPadelGamePage({
         courtNames: template.courtNames,
         pointsPerMatch: template.pointsPerMatch,
         trackRatings: template.trackRatings,
+        softenSkillGaps: template.softenSkillGaps,
         initialRatings: Object.fromEntries(
           template.players.flatMap((player) =>
             player.initialRating

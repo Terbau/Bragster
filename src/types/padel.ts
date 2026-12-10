@@ -77,6 +77,8 @@ export const CreatePadelGameSchema = z
       .max(MAX_PADEL_POINTS),
     /** Whether results from this game change the players' ratings */
     trackRatings: z.boolean().default(true),
+    /** Whether team ratings use 65/35 weakest-link weighting and gap-dampened stakes */
+    softenSkillGaps: z.boolean().default(false),
     /**
      * Where new players' ratings start, by `padelPlayerKey`. Players who have
      * played before keep their rating.

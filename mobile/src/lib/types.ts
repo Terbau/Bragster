@@ -228,6 +228,8 @@ export interface PadelGame {
   pointsPerMatch: number;
   /** Whether this game's results change the players' ratings */
   trackRatings: boolean;
+  /** Whether team ratings use 65/35 weakest-link weighting and gap-dampened stakes */
+  softenSkillGaps?: boolean;
   /** Mexicano rounds are drawn one at a time, until this many are played */
   plannedRounds: number | null;
   /** Set when the game has a live link */

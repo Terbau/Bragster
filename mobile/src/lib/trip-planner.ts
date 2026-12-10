@@ -95,6 +95,12 @@ export interface TripLeg {
    * delay. Set by journey.ts, see delay-memory.ts.
    */
   likely?: LikelyDeparture | null;
+  /**
+   * Other competing bus lines departing from this exact same quay around the
+   * same time toward the destination (e.g. after moving a transfer from a
+   * split-platform intersection to a shared stop like Nidarosdomen).
+   */
+  backupLines?: string[];
 }
 
 /** When a bus is likely to leave, earlier than it shows */

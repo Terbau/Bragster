@@ -29,15 +29,35 @@ export function defaultTripTime(now = Date.now()) {
   return Math.ceil((now + 30 * 60_000) / step) * step;
 }
 
+/**
+ * Sensible default for "Arrive by": 30 min after when you'd arrive if you
+ * left now (or 1 hour from now if no arrival ETA is known yet), rounded up
+ * to 5 minutes so the trip is genuinely in the future before you pick a time.
+ */
+export function defaultArriveByTime(
+  currentArrival?: number | null,
+  now = Date.now(),
+) {
+  const step = 5 * 60_000;
+  const base =
+    currentArrival && currentArrival > now
+      ? currentArrival + 30 * 60_000
+      : now + 60 * 60_000;
+  return Math.ceil(Math.max(base, now + 30 * 60_000) / step) * step;
+}
+
 /** Leave now, leave at, or arrive by a time, today or tomorrow */
 export function TripTimePicker({
   mode,
   time,
+  currentArrival,
   onChange,
 }: {
   mode: TripTimeMode;
   /** In ms, already today or tomorrow, see `nextOccurrence` */
   time: number;
+  /** Current trip arrival ETA in ms, used to pick a sensible default for "Arrive by" */
+  currentArrival?: number | null;
   onChange: (mode: TripTimeMode, time: number) => void;
 }) {
   const { isDark } = useColors();
@@ -47,13 +67,26 @@ export function TripTimePicker({
     if (picked) onChange(mode, nextOccurrence(picked));
   };
 
+  const defaultTimeFor = (next: TripTimeMode) => {
+    const now = Date.now();
+    if (next === "arriveBy") {
+      // If switching from "Leave now" (or existing time is earlier than arriving right now),
+      // pick a default comfortably after the current trip's arrival.
+      const minSensible = currentArrival && currentArrival > now
+        ? currentArrival + 5 * 60_000
+        : now + 60_000;
+      return time > minSensible
+        ? time
+        : defaultArriveByTime(currentArrival, now);
+    }
+    return time > now + 60_000 ? time : defaultTripTime(now);
+  };
+
   return (
     <View className="gap-3">
       <SegmentedControl<TripTimeMode>
         value={mode}
-        onChange={(next) =>
-          onChange(next, time > Date.now() + 60_000 ? time : defaultTripTime())
-        }
+        onChange={(next) => onChange(next, defaultTimeFor(next))}
         options={[
           { value: "now", label: "Leave now" },
           { value: "leaveAt", label: "Leave at" },

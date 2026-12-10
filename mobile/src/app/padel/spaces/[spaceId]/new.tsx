@@ -140,6 +140,9 @@ export default function NewPadelGameScreen() {
   const [trackRatings, setTrackRatings] = useState(
     template?.trackRatings ?? true,
   );
+  const [softenSkillGaps, setSoftenSkillGaps] = useState(
+    template?.softenSkillGaps ?? false,
+  );
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const namePlaceholder = defaultGameName(format);
   const isMexicano = isMexicanoFormat(format);
@@ -263,6 +266,7 @@ export default function NewPadelGameScreen() {
         courtNames: courtNames.slice(0, courts).map((court) => court.trim()),
         pointsPerMatch: points,
         trackRatings,
+        softenSkillGaps: trackRatings && softenSkillGaps,
         initialRatings: parsedInitialRatings,
         plannedRounds: isMexicano ? rounds : undefined,
         sitOutMore: chosenSitOut,
@@ -324,19 +328,38 @@ export default function NewPadelGameScreen() {
         </Section>
 
         <Section title="ELO tracking">
-          <View className="flex-row items-center justify-between gap-4 rounded-xl border border-border p-4">
-            <View className="flex-1 gap-1">
-              <Text className="font-medium">Track ELO for this game</Text>
-              <Text className="text-sm text-muted-foreground">
-                When off, the results don&apos;t change anyone&apos;s rating.
-                ELO formats still use the ratings to make the matchups.
-              </Text>
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between gap-4 rounded-xl border border-border p-4">
+              <View className="flex-1 gap-1">
+                <Text className="font-medium">Track ELO for this game</Text>
+                <Text className="text-sm text-muted-foreground">
+                  When off, the results don&apos;t change anyone&apos;s rating.
+                  ELO formats still use the ratings to make the matchups.
+                </Text>
+              </View>
+              <Switch
+                value={trackRatings}
+                onValueChange={setTrackRatings}
+                accessibilityLabel="Track ELO for this game"
+              />
             </View>
-            <Switch
-              value={trackRatings}
-              onValueChange={setTrackRatings}
-              accessibilityLabel="Track ELO for this game"
-            />
+            {trackRatings && (
+              <View className="flex-row items-center justify-between gap-4 rounded-xl border border-border p-4">
+                <View className="flex-1 gap-1">
+                  <Text className="font-medium">Soften skill gaps</Text>
+                  <Text className="text-sm text-muted-foreground">
+                    Weights team ratings 65/35 toward the lower-rated player and
+                    shrinks ELO changes when teammates have a large rating gap,
+                    leaving evenly matched games untouched.
+                  </Text>
+                </View>
+                <Switch
+                  value={softenSkillGaps}
+                  onValueChange={setSoftenSkillGaps}
+                  accessibilityLabel="Soften skill gaps"
+                />
+              </View>
+            )}
           </View>
         </Section>
 

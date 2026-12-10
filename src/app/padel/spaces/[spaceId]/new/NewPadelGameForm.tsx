@@ -128,6 +128,9 @@ export const NewPadelGameForm = ({
   const [trackRatings, setTrackRatings] = useState(
     initial?.trackRatings ?? true,
   );
+  const [softenSkillGaps, setSoftenSkillGaps] = useState(
+    initial?.softenSkillGaps ?? false,
+  );
 
   useEffect(() => setToday(new Date()), []);
 
@@ -231,6 +234,7 @@ export const NewPadelGameForm = ({
           courtNames: courtNames.slice(0, courts),
           pointsPerMatch: points,
           trackRatings,
+          softenSkillGaps: trackRatings && softenSkillGaps,
           initialRatings: parsedInitialRatings,
           plannedRounds: isMexicano ? rounds : undefined,
           sitOutMore: chosenSitOut,
@@ -287,19 +291,38 @@ export const NewPadelGameForm = ({
 
       <section className="space-y-3">
         <h2 className="font-semibold">ELO tracking</h2>
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">
-          <span>
-            <span className="font-medium">Track ELO for this game</span>
-            <span className="block text-sm text-muted-foreground">
-              When off, the results don&apos;t change anyone&apos;s rating. ELO
-              formats still use the ratings to make the matchups.
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">
+            <span>
+              <span className="font-medium">Track ELO for this game</span>
+              <span className="block text-sm text-muted-foreground">
+                When off, the results don&apos;t change anyone&apos;s rating.
+                ELO formats still use the ratings to make the matchups.
+              </span>
             </span>
-          </span>
-          <Switch
-            checked={trackRatings}
-            onCheckedChange={setTrackRatings}
-            aria-label="Track ELO for this game"
-          />
+            <Switch
+              checked={trackRatings}
+              onCheckedChange={setTrackRatings}
+              aria-label="Track ELO for this game"
+            />
+          </div>
+          {trackRatings && (
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">
+              <span>
+                <span className="font-medium">Soften skill gaps</span>
+                <span className="block text-sm text-muted-foreground">
+                  Weights team ratings 65/35 toward the lower-rated player and
+                  shrinks ELO changes when teammates have a large rating gap,
+                  leaving evenly matched games untouched.
+                </span>
+              </span>
+              <Switch
+                checked={softenSkillGaps}
+                onCheckedChange={setSoftenSkillGaps}
+                aria-label="Soften skill gaps"
+              />
+            </div>
+          )}
         </div>
       </section>
 

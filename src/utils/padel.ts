@@ -1323,6 +1323,7 @@ export const formatPadelResults = (
     courts: number;
     pointsPerMatch: number;
     trackRatings?: boolean;
+    softenSkillGaps?: boolean;
   },
   liveUrl?: string,
 ) => {
@@ -1349,7 +1350,11 @@ export const formatPadelResults = (
     `${padelFormatLabel(game.format)} · ${game.players.length} players · ${
       game.courts
     } ${game.courts === 1 ? "court" : "courts"} · ${game.pointsPerMatch} points${
-      game.trackRatings === false ? " · ELO off" : ""
+      game.trackRatings === false
+        ? " · ELO off"
+        : game.softenSkillGaps
+          ? " · Soft gap ELO"
+          : ""
     }`,
   ];
   if (liveUrl) {

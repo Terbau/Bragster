@@ -697,6 +697,8 @@ export interface CreatePadelGameBody {
   pointsPerMatch: number;
   /** Whether results from this game change the ratings */
   trackRatings: boolean;
+  /** Whether team ratings use 65/35 weakest-link weighting and gap-dampened stakes */
+  softenSkillGaps?: boolean;
   /** Where new players' ratings start, by lower-cased name */
   initialRatings: Record<string, number>;
   /** Mexicano only */

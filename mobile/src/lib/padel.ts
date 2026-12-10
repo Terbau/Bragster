@@ -395,7 +395,13 @@ export const formatResults = (game: PadelGame) => {
     "",
     `${formatLabel(game.format)} · ${game.players.length} players · ${
       game.courts
-    } ${game.courts === 1 ? "court" : "courts"} · ${game.pointsPerMatch} points`,
+    } ${game.courts === 1 ? "court" : "courts"} · ${game.pointsPerMatch} points${
+      !game.trackRatings
+        ? " · ELO off"
+        : game.softenSkillGaps
+          ? " · Soft gap ELO"
+          : ""
+    }`,
   ];
   if (url) lines.push(`Follow the game: ${url}`);
   return lines.join("\n");

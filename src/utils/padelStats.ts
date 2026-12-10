@@ -23,6 +23,10 @@ const RATING_K = 64;
 const RESULT_RATING_K = 20;
 /** A team this much higher rated is expected to win about 76% of the points */
 const RATING_SCALE = 800;
+/** Weight given to the lower-rated teammate when `softenSkillGaps` is enabled */
+const WEAKEST_LINK_WEIGHT = 0.65;
+/** Within-team rating gap at which ELO stakes halve when `softenSkillGaps` is enabled */
+const GAP_DAMPEN_SCALE = 200;
 /** Fallback minimum matches for a highlight when fewer than 4 players meet the main threshold */
 const MIN_HIGHLIGHT_MATCHES = 2;
 /** Matches with a partner or against an opponent for an all-time highlight */
@@ -151,6 +155,8 @@ export interface PadelStatsGame {
   plannedRounds: number | null;
   /** Whether results from this game change the ratings */
   trackRatings?: boolean;
+  /** Whether team ratings use 65/35 weakest-link weighting and gap-dampened stakes */
+  softenSkillGaps?: boolean;
   createdAt: Date | string;
   players: { id: string; name: string; initialRating?: number | null }[];
   rounds: {
@@ -313,6 +319,28 @@ const resultRatingChange = (
   return RESULT_RATING_K * (actual - expected);
 };
 
+/**
+ * Effective rating of a team. Standard games use the simple average; games
+ * with `softenSkillGaps` weight a pair 65/35 toward the lower-rated player.
+ */
+const effectiveTeamRating = (ratings: number[], softenGaps: boolean) => {
+  if (ratings.length === 0) return PADEL_START_RATING;
+  if (!softenGaps || ratings.length !== 2) {
+    return ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
+  }
+  const low = Math.min(ratings[0], ratings[1]);
+  const high = Math.max(ratings[0], ratings[1]);
+  return WEAKEST_LINK_WEIGHT * low + (1 - WEAKEST_LINK_WEIGHT) * high;
+};
+
+/** Shrinks ELO stakes when either team has a large within-team rating gap */
+const gapStakesMultiplier = (team1: number[], team2: number[]) => {
+  const gap = (team: number[]) =>
+    team.length >= 2 ? Math.max(...team) - Math.min(...team) : 0;
+  const maxGap = Math.max(gap(team1), gap(team2));
+  return 1 / (1 + (maxGap / GAP_DAMPEN_SCALE) ** 2);
+};
+
 /** A win by a team with less than this chance to win is an upset */
 export const PADEL_UPSET_CHANCE = 1 / 3;
 
@@ -337,6 +365,7 @@ const collectPadelStats = (
   /** Matches not played yet, which get the ratings at the end */
   const upcoming: {
     id: string;
+    softensGaps: boolean;
     team1: { id: string; player: PlayerData }[];
     team2: { id: string; player: PlayerData }[];
   }[] = [];
@@ -350,6 +379,7 @@ const collectPadelStats = (
   for (const game of sorted) {
     const byResult = isWinResultPadelFormat(game.format);
     const tracksRatings = game.trackRatings !== false;
+    const softensGaps = game.softenSkillGaps === true;
     const month = padelMonthKey(game.createdAt);
     const keyById: Record<string, string> = {};
     const ratingBefore: Record<string, number> = {};
@@ -391,7 +421,7 @@ const collectPadelStats = (
             const team1 = withPlayers(match.team1);
             const team2 = withPlayers(match.team2);
             if ([...team1, ...team2].every((p) => p.player)) {
-              upcoming.push({ id: match.id, team1, team2 });
+              upcoming.push({ id: match.id, softensGaps, team1, team2 });
             }
           }
           continue;
@@ -402,18 +432,19 @@ const collectPadelStats = (
         const score1 = match.team1Score as number;
         const score2 = match.team2Score as number;
 
-        const average = (team: PlayerData[]) =>
-          team.reduce((sum, p) => sum + p.ratingValue, 0) / team.length;
+        const team1Values = team1.map((p) => p.ratingValue);
+        const team2Values = team2.map((p) => p.ratingValue);
+        const team1Rating = effectiveTeamRating(team1Values, softensGaps);
+        const team2Rating = effectiveTeamRating(team2Values, softensGaps);
+        const stakes = softensGaps
+          ? gapStakesMultiplier(team1Values, team2Values)
+          : 1;
         const change = !tracksRatings
           ? 0
-          : byResult
-            ? resultRatingChange(average(team1), average(team2), score1, score2)
-            : pointsRatingChange(
-                average(team1),
-                average(team2),
-                score1,
-                score2,
-              );
+          : stakes *
+            (byResult
+              ? resultRatingChange(team1Rating, team2Rating, score1, score2)
+              : pointsRatingChange(team1Rating, team2Rating, score1, score2));
 
         if (matchRatings && match.id) {
           const players: PadelMatchRating["players"] = {};
@@ -430,8 +461,8 @@ const collectPadelStats = (
             };
           });
           matchRatings[match.id] = {
-            team1Rating: Math.round(average(team1)),
-            team2Rating: Math.round(average(team2)),
+            team1Rating: Math.round(team1Rating),
+            team2Rating: Math.round(team2Rating),
             players,
           };
         }
@@ -531,13 +562,16 @@ const collectPadelStats = (
       for (const { id, player } of [...match.team1, ...match.team2]) {
         ratings[id] = { before: Math.round(player.ratingValue), change: 0 };
       }
-      const average = (team: typeof match.team1) =>
+      const teamRating = (team: typeof match.team1) =>
         Math.round(
-          team.reduce((sum, p) => sum + p.player.ratingValue, 0) / team.length,
+          effectiveTeamRating(
+            team.map((p) => p.player.ratingValue),
+            match.softensGaps,
+          ),
         );
       matchRatings[match.id] = {
-        team1Rating: average(match.team1),
-        team2Rating: average(match.team2),
+        team1Rating: teamRating(match.team1),
+        team2Rating: teamRating(match.team2),
         players: ratings,
       };
     }

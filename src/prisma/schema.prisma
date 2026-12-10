@@ -293,25 +293,28 @@ model PadelPlayerLink {
 }
 
 model PadelGame {
-  id             String      @id @default(uuid())
-  spaceId        String
+  id              String      @id @default(uuid())
+  spaceId         String
   // Who created the game. Null when their account is deleted.
-  userId         String?
-  name           String
-  format         PadelFormat @default(AMERICANO)
-  courts         Int
+  userId          String?
+  name            String
+  format          PadelFormat @default(AMERICANO)
+  courts          Int
   // Optional names, like "Court 7", in court order
-  courtNames     String[]    @default([])
+  courtNames      String[]    @default([])
   // The points of both teams in a match add up to this
-  pointsPerMatch Int
+  pointsPerMatch  Int
   // Whether this game's results change the players' ratings
-  trackRatings   Boolean     @default(true)
+  trackRatings    Boolean     @default(true)
+  // Whether team ratings weight the lower-rated player (65/35) and dampen ELO
+  // changes on large within-team rating gaps
+  softenSkillGaps Boolean     @default(false)
   // Mexicano rounds are drawn one at a time, until this many are played
-  plannedRounds  Int?
+  plannedRounds   Int?
   // Anyone with the token can follow the game live, without signing in
-  shareToken     String?     @unique
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  shareToken      String?     @unique
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   space     PadelSpace    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   createdBy User?         @relation(fields: [userId], references: [id], onDelete: SetNull)

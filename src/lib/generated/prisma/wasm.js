@@ -279,6 +279,7 @@ exports.Prisma.PadelGameScalarFieldEnum = {
   courtNames: 'courtNames',
   pointsPerMatch: 'pointsPerMatch',
   trackRatings: 'trackRatings',
+  softenSkillGaps: 'softenSkillGaps',
   plannedRounds: 'plannedRounds',
   shareToken: 'shareToken',
   createdAt: 'createdAt',

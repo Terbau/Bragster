@@ -81,6 +81,11 @@ export const PadelLiveView = ({
             {padelFormatLabel(game.format)} · {game.players.length} players ·{" "}
             {game.courts} {game.courts === 1 ? "court" : "courts"} ·{" "}
             {game.pointsPerMatch} points per match
+            {!game.trackRatings
+              ? " · ELO off"
+              : game.softenSkillGaps
+                ? " · Soft gap ELO"
+                : null}
           </p>
         </div>
         <PadelGameSummary game={game} />

@@ -21323,6 +21323,7 @@ export namespace Prisma {
     courts: number | null
     pointsPerMatch: number | null
     trackRatings: boolean | null
+    softenSkillGaps: boolean | null
     plannedRounds: number | null
     shareToken: string | null
     createdAt: Date | null
@@ -21338,6 +21339,7 @@ export namespace Prisma {
     courts: number | null
     pointsPerMatch: number | null
     trackRatings: boolean | null
+    softenSkillGaps: boolean | null
     plannedRounds: number | null
     shareToken: string | null
     createdAt: Date | null
@@ -21354,6 +21356,7 @@ export namespace Prisma {
     courtNames: number
     pointsPerMatch: number
     trackRatings: number
+    softenSkillGaps: number
     plannedRounds: number
     shareToken: number
     createdAt: number
@@ -21383,6 +21386,7 @@ export namespace Prisma {
     courts?: true
     pointsPerMatch?: true
     trackRatings?: true
+    softenSkillGaps?: true
     plannedRounds?: true
     shareToken?: true
     createdAt?: true
@@ -21398,6 +21402,7 @@ export namespace Prisma {
     courts?: true
     pointsPerMatch?: true
     trackRatings?: true
+    softenSkillGaps?: true
     plannedRounds?: true
     shareToken?: true
     createdAt?: true
@@ -21414,6 +21419,7 @@ export namespace Prisma {
     courtNames?: true
     pointsPerMatch?: true
     trackRatings?: true
+    softenSkillGaps?: true
     plannedRounds?: true
     shareToken?: true
     createdAt?: true
@@ -21517,6 +21523,7 @@ export namespace Prisma {
     courtNames: string[]
     pointsPerMatch: number
     trackRatings: boolean
+    softenSkillGaps: boolean
     plannedRounds: number | null
     shareToken: string | null
     createdAt: Date
@@ -21552,6 +21559,7 @@ export namespace Prisma {
     courtNames?: boolean
     pointsPerMatch?: boolean
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: boolean
     shareToken?: boolean
     createdAt?: boolean
@@ -21573,6 +21581,7 @@ export namespace Prisma {
     courtNames?: boolean
     pointsPerMatch?: boolean
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: boolean
     shareToken?: boolean
     createdAt?: boolean
@@ -21591,6 +21600,7 @@ export namespace Prisma {
     courtNames?: boolean
     pointsPerMatch?: boolean
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: boolean
     shareToken?: boolean
     createdAt?: boolean
@@ -21609,13 +21619,14 @@ export namespace Prisma {
     courtNames?: boolean
     pointsPerMatch?: boolean
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: boolean
     shareToken?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type PadelGameOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "spaceId" | "userId" | "name" | "format" | "courts" | "courtNames" | "pointsPerMatch" | "trackRatings" | "plannedRounds" | "shareToken" | "createdAt" | "updatedAt", ExtArgs["result"]["padelGame"]>
+  export type PadelGameOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "spaceId" | "userId" | "name" | "format" | "courts" | "courtNames" | "pointsPerMatch" | "trackRatings" | "softenSkillGaps" | "plannedRounds" | "shareToken" | "createdAt" | "updatedAt", ExtArgs["result"]["padelGame"]>
   export type PadelGameInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     space?: boolean | PadelSpaceDefaultArgs<ExtArgs>
     createdBy?: boolean | PadelGame$createdByArgs<ExtArgs>
@@ -21650,6 +21661,7 @@ export namespace Prisma {
       courtNames: string[]
       pointsPerMatch: number
       trackRatings: boolean
+      softenSkillGaps: boolean
       plannedRounds: number | null
       shareToken: string | null
       createdAt: Date
@@ -22090,6 +22102,7 @@ export namespace Prisma {
     readonly courtNames: FieldRef<"PadelGame", 'String[]'>
     readonly pointsPerMatch: FieldRef<"PadelGame", 'Int'>
     readonly trackRatings: FieldRef<"PadelGame", 'Boolean'>
+    readonly softenSkillGaps: FieldRef<"PadelGame", 'Boolean'>
     readonly plannedRounds: FieldRef<"PadelGame", 'Int'>
     readonly shareToken: FieldRef<"PadelGame", 'String'>
     readonly createdAt: FieldRef<"PadelGame", 'DateTime'>
@@ -26162,6 +26175,7 @@ export namespace Prisma {
     courtNames: 'courtNames',
     pointsPerMatch: 'pointsPerMatch',
     trackRatings: 'trackRatings',
+    softenSkillGaps: 'softenSkillGaps',
     plannedRounds: 'plannedRounds',
     shareToken: 'shareToken',
     createdAt: 'createdAt',
@@ -27484,6 +27498,7 @@ export namespace Prisma {
     courtNames?: StringNullableListFilter<"PadelGame">
     pointsPerMatch?: IntFilter<"PadelGame"> | number
     trackRatings?: BoolFilter<"PadelGame"> | boolean
+    softenSkillGaps?: BoolFilter<"PadelGame"> | boolean
     plannedRounds?: IntNullableFilter<"PadelGame"> | number | null
     shareToken?: StringNullableFilter<"PadelGame"> | string | null
     createdAt?: DateTimeFilter<"PadelGame"> | Date | string
@@ -27504,6 +27519,7 @@ export namespace Prisma {
     courtNames?: SortOrder
     pointsPerMatch?: SortOrder
     trackRatings?: SortOrder
+    softenSkillGaps?: SortOrder
     plannedRounds?: SortOrderInput | SortOrder
     shareToken?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -27528,6 +27544,7 @@ export namespace Prisma {
     courtNames?: StringNullableListFilter<"PadelGame">
     pointsPerMatch?: IntFilter<"PadelGame"> | number
     trackRatings?: BoolFilter<"PadelGame"> | boolean
+    softenSkillGaps?: BoolFilter<"PadelGame"> | boolean
     plannedRounds?: IntNullableFilter<"PadelGame"> | number | null
     createdAt?: DateTimeFilter<"PadelGame"> | Date | string
     updatedAt?: DateTimeFilter<"PadelGame"> | Date | string
@@ -27547,6 +27564,7 @@ export namespace Prisma {
     courtNames?: SortOrder
     pointsPerMatch?: SortOrder
     trackRatings?: SortOrder
+    softenSkillGaps?: SortOrder
     plannedRounds?: SortOrderInput | SortOrder
     shareToken?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -27571,6 +27589,7 @@ export namespace Prisma {
     courtNames?: StringNullableListFilter<"PadelGame">
     pointsPerMatch?: IntWithAggregatesFilter<"PadelGame"> | number
     trackRatings?: BoolWithAggregatesFilter<"PadelGame"> | boolean
+    softenSkillGaps?: BoolWithAggregatesFilter<"PadelGame"> | boolean
     plannedRounds?: IntNullableWithAggregatesFilter<"PadelGame"> | number | null
     shareToken?: StringNullableWithAggregatesFilter<"PadelGame"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"PadelGame"> | Date | string
@@ -28905,6 +28924,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -28925,6 +28945,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -28941,6 +28962,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -28961,6 +28983,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -28979,6 +29002,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -28993,6 +29017,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -29009,6 +29034,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -30272,6 +30298,7 @@ export namespace Prisma {
     courtNames?: SortOrder
     pointsPerMatch?: SortOrder
     trackRatings?: SortOrder
+    softenSkillGaps?: SortOrder
     plannedRounds?: SortOrder
     shareToken?: SortOrder
     createdAt?: SortOrder
@@ -30293,6 +30320,7 @@ export namespace Prisma {
     courts?: SortOrder
     pointsPerMatch?: SortOrder
     trackRatings?: SortOrder
+    softenSkillGaps?: SortOrder
     plannedRounds?: SortOrder
     shareToken?: SortOrder
     createdAt?: SortOrder
@@ -30308,6 +30336,7 @@ export namespace Prisma {
     courts?: SortOrder
     pointsPerMatch?: SortOrder
     trackRatings?: SortOrder
+    softenSkillGaps?: SortOrder
     plannedRounds?: SortOrder
     shareToken?: SortOrder
     createdAt?: SortOrder
@@ -32612,6 +32641,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -32630,6 +32660,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -32867,6 +32898,7 @@ export namespace Prisma {
     courtNames?: StringNullableListFilter<"PadelGame">
     pointsPerMatch?: IntFilter<"PadelGame"> | number
     trackRatings?: BoolFilter<"PadelGame"> | boolean
+    softenSkillGaps?: BoolFilter<"PadelGame"> | boolean
     plannedRounds?: IntNullableFilter<"PadelGame"> | number | null
     shareToken?: StringNullableFilter<"PadelGame"> | string | null
     createdAt?: DateTimeFilter<"PadelGame"> | Date | string
@@ -34977,6 +35009,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -34995,6 +35028,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -35622,6 +35656,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -35641,6 +35676,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -35672,6 +35708,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35691,6 +35728,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35706,6 +35744,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -35725,6 +35764,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -35788,6 +35828,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35807,6 +35848,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -35925,6 +35967,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -36083,6 +36126,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -36101,6 +36145,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -36118,6 +36163,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -36717,6 +36763,7 @@ export namespace Prisma {
     courtNames?: PadelGameCreatecourtNamesInput | string[]
     pointsPerMatch: number
     trackRatings?: boolean
+    softenSkillGaps?: boolean
     plannedRounds?: number | null
     shareToken?: string | null
     createdAt?: Date | string
@@ -36764,6 +36811,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -36782,6 +36830,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -36799,6 +36848,7 @@ export namespace Prisma {
     courtNames?: PadelGameUpdatecourtNamesInput | string[]
     pointsPerMatch?: IntFieldUpdateOperationsInput | number
     trackRatings?: BoolFieldUpdateOperationsInput | boolean
+    softenSkillGaps?: BoolFieldUpdateOperationsInput | boolean
     plannedRounds?: NullableIntFieldUpdateOperationsInput | number | null
     shareToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

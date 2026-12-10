@@ -519,6 +519,12 @@ export function getStep(input: StepInput): JourneyStep {
     }
     const noLiveTracking = bus?.progress.noLive ?? !leg.realtime;
     const departsAt = bus?.progress.stop.expectedDeparture.getTime() ?? leg.start;
+    const backupNote =
+      leg.backupLines && leg.backupLines.length > 0
+        ? leg.backupLines.length === 1
+          ? `Also line ${leg.backupLines[0]} here`
+          : `Also lines ${leg.backupLines.join(", ")} here`
+        : null;
     return {
       ...base,
       kind: "wait",
@@ -526,6 +532,7 @@ export function getStep(input: StepInput): JourneyStep {
       detail:
         [
           bus ? busStatusText(bus.progress) : null,
+          backupNote,
           input.congestionNote,
           input.historyNote,
         ]

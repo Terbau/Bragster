@@ -24,6 +24,11 @@ import {
   MIN_CONGESTION_MS,
 } from "./bus-congestion";
 import {
+  findCompetingOnwardBuses,
+  findTransferPairs,
+  optimizeTransferInPattern,
+} from "./common-stop-transfer";
+import {
   dayKindOf,
   getOutlook,
   type HistorySuggestion,
@@ -420,6 +425,10 @@ function setState(next: Partial<JourneyState>) {
 // What's kept between checks, but not shown
 let needsPlan = false;
 let isReplanning = false;
+/** Which schedule (`mode:time`) the current `state.plan` was planned for */
+let plannedScheduleKey: string | null = null;
+const scheduleKeyOf = (schedule?: JourneySchedule | null) =>
+  schedule ? `${schedule.mode}:${schedule.time}` : null;
 /** Where you were when the walk to the next bus was to start */
 let setOffFrom: Coordinates | null = null;
 /** When you actually started walking (for accurate adaptive walk speed) */
@@ -491,6 +500,9 @@ const otherCalls = new Map<string, TripInfo | null>();
 const sightlines = new Map<string, Sightline | null | "working">();
 /** Routes for the later parts, by where from, where to and when */
 const laterCache = new Map<string, TripPattern | null>();
+/** Onward routes from a transfer hub, to spot competing lines across split platforms */
+const hubOnwardsCache = new Map<string, { at: number; patterns: TripPattern[] }>();
+const HUB_ONWARDS_CACHE_MS = 2 * 60 * 1000;
 
 function resetProgress() {
   unsureTicks = 0;
@@ -2003,6 +2015,94 @@ async function planLaterByArrival(
 }
 
 /**
+ * Improves bus-to-bus transfers in `candidates` by preferring a downstream
+ * shared quay (e.g. Nidarosdomen) over a big split-platform intersection
+ * (e.g. Prinsens/Kongens, Studentersamfundet, Lerkendal) when competing
+ * onward buses leave from different platforms within a few minutes and
+ * converge at the same stop.
+ */
+async function optimizeCommonStopTransfers(
+  candidates: TripPattern[],
+  destination: Place,
+  walkSpeed: number,
+  now: number,
+): Promise<TripPattern[]> {
+  // Only inspect the top few patterns with bus-to-bus transfers to keep replanning fast
+  const transferIndices = candidates
+    .map((pattern, index) => ({ index, pairs: findTransferPairs(pattern) }))
+    .filter(({ pairs }) => pairs.length > 0)
+    .slice(0, 3);
+  if (transferIndices.length === 0) return candidates;
+
+  const updated = [...candidates];
+  const fetchCallsIfMissing = async (leg: TripLeg) => {
+    if (!leg.journeyId || !leg.date) return;
+    if (callsByJourney.has(leg.journeyId)) return;
+    const calls = await fetchTrip(leg.journeyId, leg.date).catch(() => null);
+    if (calls) callsByJourney.set(leg.journeyId, calls);
+  };
+
+  for (const { index, pairs } of transferIndices) {
+    let pattern = updated[index];
+    // Optimize the first transfer pair (the one the user acts on next)
+    const pair = pairs[0];
+    if (!pair) continue;
+    const legA = pattern.legs[pair.firstIndex];
+    const legB = pattern.legs[pair.secondIndex];
+    if (!legA?.journeyId || !legB?.journeyId) continue;
+
+    // Look for competing onward buses in `candidates`, plus query the transfer
+    // hub coordinates (cached 2 min) so buses leaving from opposite sides of an
+    // intersection (e.g. Kongens gate vs Prinsens gate) are always considered.
+    let pool = candidates;
+    const hubKey = `${legA.to.quayId ?? `${legA.to.latitude.toFixed(4)},${legA.to.longitude.toFixed(4)}`}>\
+${destination.latitude.toFixed(4)},${destination.longitude.toFixed(4)}@${Math.round(legA.end / 120_000)}`;
+    const cachedHub = hubOnwardsCache.get(hubKey);
+    let hubPatterns: TripPattern[];
+    if (cachedHub && now - cachedHub.at < HUB_ONWARDS_CACHE_MS) {
+      hubPatterns = cachedHub.patterns;
+    } else {
+      hubPatterns = await planTrip(
+        { latitude: legA.to.latitude, longitude: legA.to.longitude },
+        destination,
+        legA.end,
+        false,
+        { walkSpeed },
+      ).catch(() => []);
+      if (hubOnwardsCache.size > 30) hubOnwardsCache.clear();
+      hubOnwardsCache.set(hubKey, { at: now, patterns: hubPatterns });
+    }
+    if (hubPatterns.length > 0) {
+      pool = [...candidates, ...hubPatterns];
+    }
+
+    const competing = findCompetingOnwardBuses(pattern, legA, legB, pool).slice(
+      0,
+      4,
+    );
+
+    // Ensure stop calls are loaded for legA, legB, and competing onward buses
+    await Promise.all([
+      fetchCallsIfMissing(legA),
+      fetchCallsIfMissing(legB),
+      ...competing.map(({ leg }) => fetchCallsIfMissing(leg)),
+    ]);
+
+    pattern = optimizeTransferInPattern({
+      pattern,
+      firstIndex: pair.firstIndex,
+      secondIndex: pair.secondIndex,
+      walkMetres: pair.walkMetres,
+      competing,
+      callsByJourney,
+    });
+    updated[index] = pattern;
+  }
+
+  return updated;
+}
+
+/**
  * Looks for the best route from where you are now, or from the next stop of
  * the bus you're on. The same route as before is kept up to date. A better
  * one is suggested. Without a route that still works, the best one is taken.
@@ -2017,6 +2117,8 @@ async function replan() {
   const now = Date.now();
   const target = getTarget(journey);
   const plan = state.plan;
+  const scheduleKey = scheduleKeyOf(journey.schedule);
+  const wasWaiting = state.isWaitingToLeave;
   const ride = rideOn ?? (state.isRiding ? plan?.legs[state.legIndex] : null);
   const walkSpeed = getWalkSpeed();
 
@@ -2236,12 +2338,24 @@ async function replan() {
       }
     }
 
+    // Prefer shared downstream transfer stops (e.g. Nidarosdomen) over split
+    // multi-platform intersections (e.g. Prinsens/Kongens) when competing
+    // onward buses converge at the same quay.
+    candidates = await optimizeCommonStopTransfers(
+      candidates,
+      target.place,
+      walkSpeed,
+      now,
+    );
+
     // Things may have changed while it was fetched, like another place
-    // picked for a flexible stop
+    // picked for a flexible stop, or the user changing "Leave at" / "Arrive by"
     const nextPlace = state.journey ? getTarget(state.journey).place : null;
     if (
       state.journey?.id !== journey.id ||
       state.plan !== plan ||
+      scheduleKeyOf(state.journey?.schedule) !== scheduleKey ||
+      state.isWaitingToLeave !== wasWaiting ||
       nextPlace?.latitude !== target.place.latitude ||
       nextPlace?.longitude !== target.place.longitude
     ) {
@@ -2265,13 +2379,15 @@ async function replan() {
     const best = candidates[0];
     const isRiding = !!ride && !!next;
 
-    // Update waiting-to-leave status for scheduled trips
+    // Update waiting-to-leave status for scheduled trips. Keep `journey.schedule`
+    // intact so the "Arrive by" / "Leave at" picker doesn't snap back to "Leave now"
+    // if the default or chosen time requires leaving immediately.
     if (journey.schedule && state.isWaitingToLeave && best) {
       if ((getLeaveBy(best)?.time ?? best.start) <= now + 60_000) {
         setState({ isWaitingToLeave: false });
-        updateJourney({ schedule: null });
       }
     }
+    plannedScheduleKey = scheduleKey;
 
     let current: TripPattern | null = null;
     let broken: string | null = null;
@@ -2433,6 +2549,13 @@ async function replan() {
   } finally {
     isReplanning = false;
     setState({ isPlanning: false });
+    if (needsPlan && state.journey?.arrivedAt === null) {
+      setTimeout(() => {
+        if (needsPlan && !isReplanning && state.journey?.arrivedAt === null) {
+          void replan().then(() => updateStep());
+        }
+      }, 0);
+    }
   }
 }
 
@@ -2596,18 +2719,25 @@ async function tick() {
           },
         });
       }
-      const planStart = state.plan
-        ? (getLeaveBy(state.plan)?.time ?? state.plan.start)
-        : (journey.schedule?.time ?? null);
+      const planMatchesSchedule =
+        !needsPlan &&
+        !isReplanning &&
+        plannedScheduleKey === scheduleKeyOf(journey.schedule);
+      const planStart =
+        state.plan && planMatchesSchedule
+          ? (getLeaveBy(state.plan)?.time ?? state.plan.start)
+          : (journey.schedule?.time ?? null);
       const movedEarly =
         accurate &&
         location &&
         journey.origin &&
         metresBetween(location, journey.origin) > 80;
-      if (movedEarly || (planStart !== null && now >= planStart - 60_000)) {
+      const isTimeToLeave =
+        planMatchesSchedule && planStart !== null && now >= planStart - 60_000;
+      if (movedEarly || isTimeToLeave) {
         setOffFrom = null;
         setState({ isWaitingToLeave: false, hasSetOff: !!movedEarly });
-        updateJourney({ schedule: null });
+        if (movedEarly) updateJourney({ schedule: null });
         await syncPowerMode(false);
         needsPlan = true;
       } else if (planStart !== null) {
@@ -2866,6 +2996,7 @@ export async function startJourney(
   };
   resetProgress();
   resetVehicleTracker(vehicleTracker);
+  plannedScheduleKey = null;
   userTrack = [];
   congestionCache = null;
   dismissed = null;
@@ -2887,6 +3018,7 @@ export async function startJourney(
   lastAtStop = null;
   otherCalls.clear();
   laterCache.clear();
+  hubOnwardsCache.clear();
   setState({
     ...EMPTY,
     journey,
@@ -2932,9 +3064,12 @@ export async function repeatJourney(past: Journey) {
 export function startTripNow() {
   if (!state.journey || state.journey.arrivedAt !== null) return;
   const wasWaiting = state.isWaitingToLeave;
+  const hadSchedule = !!state.journey.schedule;
+  plannedScheduleKey = null;
   setOffFrom = null;
+  setOffAt = Date.now();
   setState({ isWaitingToLeave: false, hasSetOff: true });
-  if (wasWaiting) {
+  if (wasWaiting || hadSchedule) {
     updateJourney({ schedule: null });
     void syncPowerMode(false);
   }
@@ -3072,6 +3207,7 @@ export async function endJourney() {
   const journey = state.journey;
   resetProgress();
   resetVehicleTracker(vehicleTracker);
+  plannedScheduleKey = null;
   userTrack = [];
   congestionCache = null;
   setOffAt = null;
@@ -3524,25 +3660,49 @@ export function setSchedule(schedule: JourneySchedule | null) {
   const journey = state.journey;
   if (!journey || !canReschedule(state)) return;
   if (!schedule || schedule.time <= Date.now() + 60_000) {
-    updateJourney({ arriveBy: null });
-    if (state.isWaitingToLeave) leaveNow();
+    const hadSchedule = !!journey.schedule || state.isWaitingToLeave;
+    plannedScheduleKey = null;
+    setOffFrom = null;
+    setState({ isWaitingToLeave: false, suggestion: null });
+    updateJourney({ schedule: null, arriveBy: null });
+    if (hadSchedule) {
+      void syncPowerMode(false);
+      dismissed = null;
+      laterCache.clear();
+      needsPlan = true;
+      void updateStep();
+      void tick();
+    }
     return;
   }
   sentReminders.delete(`leave-scheduled:${journey.id}`);
+  plannedScheduleKey = null;
   setOffFrom = null;
-  setState({ isWaitingToLeave: true, hasSetOff: false });
-  // Where you are when the time comes is where it's from
+  setState({ isWaitingToLeave: true, hasSetOff: false, suggestion: null });
+  // Where you are when the time comes is where it's from.
+  // Keep the current `plan` rendered while replanning so the map doesn't unmount
+  // and jump the ScrollView away from TripTimePicker.
   updateJourney({
     schedule,
     arriveBy: schedule.mode === "arriveBy" ? schedule.time : null,
     origin: null,
     activities: [],
+    baseline: null,
   });
-  changed(
-    schedule.mode === "leaveAt"
-      ? `Set to leave at ${formatWhen(schedule.time)}`
-      : `Set to arrive by ${formatWhen(schedule.time)}`,
-  );
+  addChange({
+    kind: "edit",
+    text:
+      schedule.mode === "leaveAt"
+        ? `Set to leave at ${formatWhen(schedule.time)}`
+        : `Set to arrive by ${formatWhen(schedule.time)}`,
+    reason: null,
+  });
+  dismissed = null;
+  laterCache.clear();
+  needsPlan = true;
+  needsRepick = true;
+  void updateStep();
+  void tick();
 }
 
 /**

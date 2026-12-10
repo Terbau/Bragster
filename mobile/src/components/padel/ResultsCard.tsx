@@ -98,7 +98,11 @@ export function ResultsCard({
           <Text className="text-xs text-indigo-200">
             {formatLabel(game.format)} · {game.players.length} players ·{" "}
             {game.pointsPerMatch} points
-            {!game.trackRatings && " · ELO off"}
+            {!game.trackRatings
+              ? " · ELO off"
+              : game.softenSkillGaps
+                ? " · Soft gap ELO"
+                : null}
             {status.seriesCount > 1 ? ` · ${status.seriesCount} series` : ""}
             {status.isFinished
               ? ""

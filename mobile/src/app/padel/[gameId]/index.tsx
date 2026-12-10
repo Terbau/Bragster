@@ -408,7 +408,11 @@ function GameView({
             {formatLabel(game.format)} · {game.players.length} players ·{" "}
             {game.courts} {game.courts === 1 ? "court" : "courts"} ·{" "}
             {game.pointsPerMatch} points
-            {!game.trackRatings && " · ELO off"}
+            {!game.trackRatings
+              ? " · ELO off"
+              : game.softenSkillGaps
+                ? " · Soft gap ELO"
+                : null}
           </Text>
 
           {winner ? (

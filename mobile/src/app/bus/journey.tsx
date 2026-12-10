@@ -418,6 +418,7 @@ export default function JourneyScreen() {
               <TripTimePicker
                 mode={journey.schedule?.mode ?? "now"}
                 time={journey.schedule?.time ?? 0}
+                currentArrival={state.arrival ?? state.plan?.end ?? null}
                 onChange={(mode, time) =>
                   setSchedule(mode === "now" ? null : { mode, time })
                 }
@@ -865,6 +866,14 @@ function LegRow({
             ? `From ${leg.from.name}${leg.from.platform ? ` ${leg.from.platform}` : ""}${leg.headsign ? ` · towards ${leg.headsign}` : ""}`
             : `${minutes} min · ${formatDistance(leg.distance)}`}
         </Text>
+        {leg.backupLines && leg.backupLines.length > 0 && !isDone && (
+          <Text className="text-xs text-green-700 dark:text-green-500">
+            Shared stop:{" "}
+            {leg.backupLines.length === 1
+              ? `line ${leg.backupLines[0]} also leaves from here`
+              : `lines ${leg.backupLines.join(", ")} also leave from here`}
+          </Text>
+        )}
         {leg.likely && !isDone && (
           <Text className="text-xs text-green-700 dark:text-green-500">
             Often leaves {clock(leg.likely.time)}, learned from{" "}

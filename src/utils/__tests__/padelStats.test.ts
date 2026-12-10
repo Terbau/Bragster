@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   type PadelStatsGame,
+  buildPadelMatchRatings,
   buildPadelPlayerProfile,
   buildPadelPlayerSummaries,
   countPadelGamesInMonth,
@@ -380,5 +381,134 @@ describe("monthly padel stats", () => {
     assert.equal(aliceNovList?.change, aliceNovProfile.ratingChange);
     assert.equal(aliceNovList?.matches, aliceNovProfile.matches);
     assert.equal(aliceNovList?.wins, aliceNovProfile.wins);
+  });
+});
+
+describe("softenSkillGaps option", () => {
+  const makeRatedGame = ({
+    softenSkillGaps,
+    format = "ELO_AMERICANO",
+    score1 = 4,
+    score2 = 12,
+    initialRatings = { Strong: 1200, Weak: 800, MidA: 1000, MidB: 1000 },
+  }: {
+    softenSkillGaps?: boolean;
+    format?: PadelStatsGame["format"];
+    score1?: number | null;
+    score2?: number | null;
+    initialRatings?: Record<string, number>;
+  }): PadelStatsGame => ({
+    id: "gap-game",
+    name: "Gap test",
+    format,
+    plannedRounds: null,
+    softenSkillGaps,
+    createdAt: "2026-12-10T18:00:00Z",
+    players: Object.entries(initialRatings).map(([name, initialRating]) => ({
+      id: name,
+      name,
+      initialRating,
+    })),
+    rounds: [
+      {
+        id: "r1",
+        series: 1,
+        matches: [
+          {
+            id: "m1",
+            team1: ["Strong", "Weak"],
+            team2: ["MidA", "MidB"],
+            team1Score: score1,
+            team2Score: score2,
+          },
+        ],
+      },
+    ],
+  });
+
+  it("leaves standard games untouched when softenSkillGaps is false or omitted", () => {
+    const omitted = buildPadelMatchRatings([makeRatedGame({})], "gap-game");
+    const explicitFalse = buildPadelMatchRatings(
+      [makeRatedGame({ softenSkillGaps: false })],
+      "gap-game",
+    );
+    assert.deepEqual(omitted, explicitFalse);
+    // 1200+800 avg = 1000 vs 1000+1000 avg = 1000; 4-12 => 64 * (0.25 - 0.5) = -16
+    assert.equal(omitted.m1.team1Rating, 1000);
+    assert.equal(omitted.m1.team2Rating, 1000);
+    assert.equal(omitted.m1.players.Strong.change, -16);
+    assert.equal(omitted.m1.players.MidA.change, 16);
+  });
+
+  it("applies 65/35 weakest-link team rating and gap-dampened stakes when enabled", () => {
+    const ratings = buildPadelMatchRatings(
+      [makeRatedGame({ softenSkillGaps: true, score1: 4, score2: 12 })],
+      "gap-game",
+    );
+    // 0.35 * 1200 + 0.65 * 800 = 940 vs 1000
+    assert.equal(ratings.m1.team1Rating, 940);
+    assert.equal(ratings.m1.team2Rating, 1000);
+    // Gap = 400 => stakes = 1 / (1 + (400/200)^2) = 0.2
+    // Expected share at -60 is ~0.4569; 0.2 * 64 * (0.25 - 0.4569) = -2.65 => -3
+    assert.equal(ratings.m1.players.Strong.change, -3);
+    assert.equal(ratings.m1.players.Weak.change, -3);
+    assert.equal(ratings.m1.players.MidA.change, 3);
+    assert.equal(ratings.m1.players.MidB.change, 3);
+
+    // Upcoming match also reports the 65/35 weakest-link team rating
+    const upcoming = buildPadelMatchRatings(
+      [makeRatedGame({ softenSkillGaps: true, score1: null, score2: null })],
+      "gap-game",
+    );
+    assert.equal(upcoming.m1.team1Rating, 940);
+    assert.equal(upcoming.m1.team2Rating, 1000);
+  });
+
+  it("keeps equal-rated teams at full stakes and rewards an 8-8 draw for the mixed pair", () => {
+    const evenGame = makeRatedGame({
+      softenSkillGaps: true,
+      initialRatings: { Strong: 1000, Weak: 1000, MidA: 1000, MidB: 1000 },
+      score1: 4,
+      score2: 12,
+    });
+    const evenRatings = buildPadelMatchRatings([evenGame], "gap-game");
+    assert.equal(evenRatings.m1.players.Strong.change, -16);
+
+    const drawRatings = buildPadelMatchRatings(
+      [makeRatedGame({ softenSkillGaps: true, score1: 8, score2: 8 })],
+      "gap-game",
+    );
+    // 0.2 * 64 * (0.5 - 0.4569) = +0.55 => +1
+    assert.equal(drawRatings.m1.players.Strong.change, 1);
+    assert.equal(drawRatings.m1.players.MidA.change, -1);
+  });
+
+  it("also applies gap dampening on Win ELO formats", () => {
+    const winStandard = buildPadelMatchRatings(
+      [
+        makeRatedGame({
+          softenSkillGaps: false,
+          format: "WIN_ELO_AMERICANO",
+          score1: 4,
+          score2: 12,
+        }),
+      ],
+      "gap-game",
+    );
+    const winSoft = buildPadelMatchRatings(
+      [
+        makeRatedGame({
+          softenSkillGaps: true,
+          format: "WIN_ELO_AMERICANO",
+          score1: 4,
+          score2: 12,
+        }),
+      ],
+      "gap-game",
+    );
+    assert.equal(winStandard.m1.players.Strong.change, -10);
+    // Dampened 5x (gap 400) and ~36.5% expected win chance => 0.2 * 20 * -0.365 = -1.46 => -1
+    assert.equal(winSoft.m1.players.Strong.change, -1);
+    assert.equal(winSoft.m1.players.MidA.change, 1);
   });
 });
