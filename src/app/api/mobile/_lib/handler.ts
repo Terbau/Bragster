@@ -24,7 +24,7 @@ export class ApiError extends Error {
 const errorResponse = (status: number, message: string) =>
   NextResponse.json({ error: message }, { status });
 
-const toErrorResponse = (error: unknown) => {
+export const toErrorResponse = (error: unknown) => {
   if (error instanceof ApiError) {
     return errorResponse(error.status, error.message);
   }

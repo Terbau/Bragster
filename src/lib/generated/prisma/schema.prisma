@@ -30,6 +30,42 @@ model User {
   padelSpaces        PadelSpace[]
   padelHosting       PadelSpaceHost[]
   padelPlayerLinks   PadelPlayerLink[]
+  watches            Watch[]
+  pinnedBusStops     PinnedBusStop[]
+}
+
+// A Garmin watch with the app in garmin/. It makes up its own sign in: it asks
+// for a token and shows a short code, which the user enters in the phone app.
+model Watch {
+  id            String    @id @default(uuid())
+  // SHA-256 of the watch's token, so the token itself isn't stored
+  tokenHash     String    @unique
+  // Shown on the watch until it's linked, null afterwards
+  code          String?   @unique
+  codeExpiresAt DateTime?
+  // Null until the code has been entered
+  userId        String?
+  linkedAt      DateTime?
+  lastSeenAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// The bus stops pinned in the phone app, copied here for the user's watch
+model PinnedBusStop {
+  userId   String
+  // Like "NSR:StopPlace:41613"
+  stopId   String
+  name     String
+  // In the order they're pinned
+  position Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, stopId])
 }
 
 // All below represents a receipt and its items. They are the models for the

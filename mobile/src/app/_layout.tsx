@@ -22,6 +22,7 @@ import { loadThemePreference, useColors } from "@/lib/color-scheme";
 import { startSendingPendingScores } from "@/lib/pending-scores";
 import { NAV_THEME } from "@/lib/theme";
 import { Toaster } from "@/lib/toast";
+import { useSyncPinnedStops } from "@/lib/watch-sync";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -103,6 +104,7 @@ function RootNavigator() {
   const { setColorScheme } = useColorScheme();
   const { isDark, colors } = useColors();
   const [themeLoaded, setThemeLoaded] = useState(false);
+  useSyncPinnedStops(status === "signedIn");
 
   useEffect(() => {
     void loadThemePreference(setColorScheme).finally(() =>
@@ -238,6 +240,7 @@ function RootNavigator() {
         <Stack.Screen name="bus/place" options={{ title: "Where to?" }} />
         <Stack.Screen name="bus/history" options={{ title: "Trip history" }} />
         <Stack.Screen name="bus/settings" options={{ title: "Bus settings" }} />
+        <Stack.Screen name="watch" options={{ title: "Garmin watch" }} />
       </Stack>
       <Toaster />
     </ThemeProvider>

@@ -19,6 +19,16 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
  */
 export type User = $Result.DefaultSelection<Prisma.$UserPayload>
 /**
+ * Model Watch
+ * 
+ */
+export type Watch = $Result.DefaultSelection<Prisma.$WatchPayload>
+/**
+ * Model PinnedBusStop
+ * 
+ */
+export type PinnedBusStop = $Result.DefaultSelection<Prisma.$PinnedBusStopPayload>
+/**
  * Model Receipt
  * 
  */
@@ -283,6 +293,26 @@ export class PrismaClient<
     * ```
     */
   get user(): Prisma.UserDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.watch`: Exposes CRUD operations for the **Watch** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Watches
+    * const watches = await prisma.watch.findMany()
+    * ```
+    */
+  get watch(): Prisma.WatchDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.pinnedBusStop`: Exposes CRUD operations for the **PinnedBusStop** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PinnedBusStops
+    * const pinnedBusStops = await prisma.pinnedBusStop.findMany()
+    * ```
+    */
+  get pinnedBusStop(): Prisma.PinnedBusStopDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.receipt`: Exposes CRUD operations for the **Receipt** model.
@@ -914,6 +944,8 @@ export namespace Prisma {
 
   export const ModelName: {
     User: 'User',
+    Watch: 'Watch',
+    PinnedBusStop: 'PinnedBusStop',
     Receipt: 'Receipt',
     ReceiptImage: 'ReceiptImage',
     ReceiptItemGroup: 'ReceiptItemGroup',
@@ -951,7 +983,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "receipt" | "receiptImage" | "receiptItemGroup" | "receiptItem" | "receiptItemSupplement" | "receiptItemGroupTranslation" | "receiptItemSupplementTranslation" | "smartReceiptGuest" | "smartReceipt" | "smartReceiptPayment" | "smartReceiptGuestPayment" | "smartReceiptInviteLink" | "padelSpace" | "padelSpaceHost" | "padelPlayerLink" | "padelGame" | "padelPlayer" | "padelRound" | "padelMatch"
+      modelProps: "user" | "watch" | "pinnedBusStop" | "receipt" | "receiptImage" | "receiptItemGroup" | "receiptItem" | "receiptItemSupplement" | "receiptItemGroupTranslation" | "receiptItemSupplementTranslation" | "smartReceiptGuest" | "smartReceipt" | "smartReceiptPayment" | "smartReceiptGuestPayment" | "smartReceiptInviteLink" | "padelSpace" | "padelSpaceHost" | "padelPlayerLink" | "padelGame" | "padelPlayer" | "padelRound" | "padelMatch"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1026,6 +1058,154 @@ export namespace Prisma {
           count: {
             args: Prisma.UserCountArgs<ExtArgs>
             result: $Utils.Optional<UserCountAggregateOutputType> | number
+          }
+        }
+      }
+      Watch: {
+        payload: Prisma.$WatchPayload<ExtArgs>
+        fields: Prisma.WatchFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.WatchFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.WatchFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>
+          }
+          findFirst: {
+            args: Prisma.WatchFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.WatchFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>
+          }
+          findMany: {
+            args: Prisma.WatchFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>[]
+          }
+          create: {
+            args: Prisma.WatchCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>
+          }
+          createMany: {
+            args: Prisma.WatchCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.WatchCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>[]
+          }
+          delete: {
+            args: Prisma.WatchDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>
+          }
+          update: {
+            args: Prisma.WatchUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>
+          }
+          deleteMany: {
+            args: Prisma.WatchDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.WatchUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.WatchUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>[]
+          }
+          upsert: {
+            args: Prisma.WatchUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPayload>
+          }
+          aggregate: {
+            args: Prisma.WatchAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateWatch>
+          }
+          groupBy: {
+            args: Prisma.WatchGroupByArgs<ExtArgs>
+            result: $Utils.Optional<WatchGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.WatchCountArgs<ExtArgs>
+            result: $Utils.Optional<WatchCountAggregateOutputType> | number
+          }
+        }
+      }
+      PinnedBusStop: {
+        payload: Prisma.$PinnedBusStopPayload<ExtArgs>
+        fields: Prisma.PinnedBusStopFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PinnedBusStopFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PinnedBusStopFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>
+          }
+          findFirst: {
+            args: Prisma.PinnedBusStopFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PinnedBusStopFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>
+          }
+          findMany: {
+            args: Prisma.PinnedBusStopFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>[]
+          }
+          create: {
+            args: Prisma.PinnedBusStopCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>
+          }
+          createMany: {
+            args: Prisma.PinnedBusStopCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PinnedBusStopCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>[]
+          }
+          delete: {
+            args: Prisma.PinnedBusStopDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>
+          }
+          update: {
+            args: Prisma.PinnedBusStopUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>
+          }
+          deleteMany: {
+            args: Prisma.PinnedBusStopDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PinnedBusStopUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PinnedBusStopUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>[]
+          }
+          upsert: {
+            args: Prisma.PinnedBusStopUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PinnedBusStopPayload>
+          }
+          aggregate: {
+            args: Prisma.PinnedBusStopAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePinnedBusStop>
+          }
+          groupBy: {
+            args: Prisma.PinnedBusStopGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PinnedBusStopGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PinnedBusStopCountArgs<ExtArgs>
+            result: $Utils.Optional<PinnedBusStopCountAggregateOutputType> | number
           }
         }
       }
@@ -2520,6 +2700,8 @@ export namespace Prisma {
   }
   export type GlobalOmitConfig = {
     user?: UserOmit
+    watch?: WatchOmit
+    pinnedBusStop?: PinnedBusStopOmit
     receipt?: ReceiptOmit
     receiptImage?: ReceiptImageOmit
     receiptItemGroup?: ReceiptItemGroupOmit
@@ -2641,6 +2823,8 @@ export namespace Prisma {
     padelSpaces: number
     padelHosting: number
     padelPlayerLinks: number
+    watches: number
+    pinnedBusStops: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2652,6 +2836,8 @@ export namespace Prisma {
     padelSpaces?: boolean | UserCountOutputTypeCountPadelSpacesArgs
     padelHosting?: boolean | UserCountOutputTypeCountPadelHostingArgs
     padelPlayerLinks?: boolean | UserCountOutputTypeCountPadelPlayerLinksArgs
+    watches?: boolean | UserCountOutputTypeCountWatchesArgs
+    pinnedBusStops?: boolean | UserCountOutputTypeCountPinnedBusStopsArgs
   }
 
   // Custom InputTypes
@@ -2719,6 +2905,20 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountPadelPlayerLinksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: PadelPlayerLinkWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountWatchesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: WatchWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountPinnedBusStopsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PinnedBusStopWhereInput
   }
 
 
@@ -3276,6 +3476,8 @@ export namespace Prisma {
     padelSpaces?: boolean | User$padelSpacesArgs<ExtArgs>
     padelHosting?: boolean | User$padelHostingArgs<ExtArgs>
     padelPlayerLinks?: boolean | User$padelPlayerLinksArgs<ExtArgs>
+    watches?: boolean | User$watchesArgs<ExtArgs>
+    pinnedBusStops?: boolean | User$pinnedBusStopsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -3313,6 +3515,8 @@ export namespace Prisma {
     padelSpaces?: boolean | User$padelSpacesArgs<ExtArgs>
     padelHosting?: boolean | User$padelHostingArgs<ExtArgs>
     padelPlayerLinks?: boolean | User$padelPlayerLinksArgs<ExtArgs>
+    watches?: boolean | User$watchesArgs<ExtArgs>
+    pinnedBusStops?: boolean | User$pinnedBusStopsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -3329,6 +3533,8 @@ export namespace Prisma {
       padelSpaces: Prisma.$PadelSpacePayload<ExtArgs>[]
       padelHosting: Prisma.$PadelSpaceHostPayload<ExtArgs>[]
       padelPlayerLinks: Prisma.$PadelPlayerLinkPayload<ExtArgs>[]
+      watches: Prisma.$WatchPayload<ExtArgs>[]
+      pinnedBusStops: Prisma.$PinnedBusStopPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -3738,6 +3944,8 @@ export namespace Prisma {
     padelSpaces<T extends User$padelSpacesArgs<ExtArgs> = {}>(args?: Subset<T, User$padelSpacesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PadelSpacePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     padelHosting<T extends User$padelHostingArgs<ExtArgs> = {}>(args?: Subset<T, User$padelHostingArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PadelSpaceHostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     padelPlayerLinks<T extends User$padelPlayerLinksArgs<ExtArgs> = {}>(args?: Subset<T, User$padelPlayerLinksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PadelPlayerLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    watches<T extends User$watchesArgs<ExtArgs> = {}>(args?: Subset<T, User$watchesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    pinnedBusStops<T extends User$pinnedBusStopsArgs<ExtArgs> = {}>(args?: Subset<T, User$pinnedBusStopsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4352,6 +4560,54 @@ export namespace Prisma {
   }
 
   /**
+   * User.watches
+   */
+  export type User$watchesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    where?: WatchWhereInput
+    orderBy?: WatchOrderByWithRelationInput | WatchOrderByWithRelationInput[]
+    cursor?: WatchWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: WatchScalarFieldEnum | WatchScalarFieldEnum[]
+  }
+
+  /**
+   * User.pinnedBusStops
+   */
+  export type User$pinnedBusStopsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    where?: PinnedBusStopWhereInput
+    orderBy?: PinnedBusStopOrderByWithRelationInput | PinnedBusStopOrderByWithRelationInput[]
+    cursor?: PinnedBusStopWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PinnedBusStopScalarFieldEnum | PinnedBusStopScalarFieldEnum[]
+  }
+
+  /**
    * User without action
    */
   export type UserDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4367,6 +4623,2201 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: UserInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model Watch
+   */
+
+  export type AggregateWatch = {
+    _count: WatchCountAggregateOutputType | null
+    _min: WatchMinAggregateOutputType | null
+    _max: WatchMaxAggregateOutputType | null
+  }
+
+  export type WatchMinAggregateOutputType = {
+    id: string | null
+    tokenHash: string | null
+    code: string | null
+    codeExpiresAt: Date | null
+    userId: string | null
+    linkedAt: Date | null
+    lastSeenAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type WatchMaxAggregateOutputType = {
+    id: string | null
+    tokenHash: string | null
+    code: string | null
+    codeExpiresAt: Date | null
+    userId: string | null
+    linkedAt: Date | null
+    lastSeenAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type WatchCountAggregateOutputType = {
+    id: number
+    tokenHash: number
+    code: number
+    codeExpiresAt: number
+    userId: number
+    linkedAt: number
+    lastSeenAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type WatchMinAggregateInputType = {
+    id?: true
+    tokenHash?: true
+    code?: true
+    codeExpiresAt?: true
+    userId?: true
+    linkedAt?: true
+    lastSeenAt?: true
+    createdAt?: true
+  }
+
+  export type WatchMaxAggregateInputType = {
+    id?: true
+    tokenHash?: true
+    code?: true
+    codeExpiresAt?: true
+    userId?: true
+    linkedAt?: true
+    lastSeenAt?: true
+    createdAt?: true
+  }
+
+  export type WatchCountAggregateInputType = {
+    id?: true
+    tokenHash?: true
+    code?: true
+    codeExpiresAt?: true
+    userId?: true
+    linkedAt?: true
+    lastSeenAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type WatchAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Watch to aggregate.
+     */
+    where?: WatchWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Watches to fetch.
+     */
+    orderBy?: WatchOrderByWithRelationInput | WatchOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: WatchWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Watches from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Watches.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Watches
+    **/
+    _count?: true | WatchCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: WatchMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: WatchMaxAggregateInputType
+  }
+
+  export type GetWatchAggregateType<T extends WatchAggregateArgs> = {
+        [P in keyof T & keyof AggregateWatch]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateWatch[P]>
+      : GetScalarType<T[P], AggregateWatch[P]>
+  }
+
+
+
+
+  export type WatchGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: WatchWhereInput
+    orderBy?: WatchOrderByWithAggregationInput | WatchOrderByWithAggregationInput[]
+    by: WatchScalarFieldEnum[] | WatchScalarFieldEnum
+    having?: WatchScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: WatchCountAggregateInputType | true
+    _min?: WatchMinAggregateInputType
+    _max?: WatchMaxAggregateInputType
+  }
+
+  export type WatchGroupByOutputType = {
+    id: string
+    tokenHash: string
+    code: string | null
+    codeExpiresAt: Date | null
+    userId: string | null
+    linkedAt: Date | null
+    lastSeenAt: Date | null
+    createdAt: Date
+    _count: WatchCountAggregateOutputType | null
+    _min: WatchMinAggregateOutputType | null
+    _max: WatchMaxAggregateOutputType | null
+  }
+
+  type GetWatchGroupByPayload<T extends WatchGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<WatchGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof WatchGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], WatchGroupByOutputType[P]>
+            : GetScalarType<T[P], WatchGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type WatchSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tokenHash?: boolean
+    code?: boolean
+    codeExpiresAt?: boolean
+    userId?: boolean
+    linkedAt?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+    user?: boolean | Watch$userArgs<ExtArgs>
+  }, ExtArgs["result"]["watch"]>
+
+  export type WatchSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tokenHash?: boolean
+    code?: boolean
+    codeExpiresAt?: boolean
+    userId?: boolean
+    linkedAt?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+    user?: boolean | Watch$userArgs<ExtArgs>
+  }, ExtArgs["result"]["watch"]>
+
+  export type WatchSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tokenHash?: boolean
+    code?: boolean
+    codeExpiresAt?: boolean
+    userId?: boolean
+    linkedAt?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+    user?: boolean | Watch$userArgs<ExtArgs>
+  }, ExtArgs["result"]["watch"]>
+
+  export type WatchSelectScalar = {
+    id?: boolean
+    tokenHash?: boolean
+    code?: boolean
+    codeExpiresAt?: boolean
+    userId?: boolean
+    linkedAt?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type WatchOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tokenHash" | "code" | "codeExpiresAt" | "userId" | "linkedAt" | "lastSeenAt" | "createdAt", ExtArgs["result"]["watch"]>
+  export type WatchInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | Watch$userArgs<ExtArgs>
+  }
+  export type WatchIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | Watch$userArgs<ExtArgs>
+  }
+  export type WatchIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | Watch$userArgs<ExtArgs>
+  }
+
+  export type $WatchPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Watch"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      tokenHash: string
+      code: string | null
+      codeExpiresAt: Date | null
+      userId: string | null
+      linkedAt: Date | null
+      lastSeenAt: Date | null
+      createdAt: Date
+    }, ExtArgs["result"]["watch"]>
+    composites: {}
+  }
+
+  type WatchGetPayload<S extends boolean | null | undefined | WatchDefaultArgs> = $Result.GetResult<Prisma.$WatchPayload, S>
+
+  type WatchCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<WatchFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: WatchCountAggregateInputType | true
+    }
+
+  export interface WatchDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Watch'], meta: { name: 'Watch' } }
+    /**
+     * Find zero or one Watch that matches the filter.
+     * @param {WatchFindUniqueArgs} args - Arguments to find a Watch
+     * @example
+     * // Get one Watch
+     * const watch = await prisma.watch.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends WatchFindUniqueArgs>(args: SelectSubset<T, WatchFindUniqueArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Watch that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {WatchFindUniqueOrThrowArgs} args - Arguments to find a Watch
+     * @example
+     * // Get one Watch
+     * const watch = await prisma.watch.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends WatchFindUniqueOrThrowArgs>(args: SelectSubset<T, WatchFindUniqueOrThrowArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Watch that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchFindFirstArgs} args - Arguments to find a Watch
+     * @example
+     * // Get one Watch
+     * const watch = await prisma.watch.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends WatchFindFirstArgs>(args?: SelectSubset<T, WatchFindFirstArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Watch that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchFindFirstOrThrowArgs} args - Arguments to find a Watch
+     * @example
+     * // Get one Watch
+     * const watch = await prisma.watch.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends WatchFindFirstOrThrowArgs>(args?: SelectSubset<T, WatchFindFirstOrThrowArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Watches that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Watches
+     * const watches = await prisma.watch.findMany()
+     * 
+     * // Get first 10 Watches
+     * const watches = await prisma.watch.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const watchWithIdOnly = await prisma.watch.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends WatchFindManyArgs>(args?: SelectSubset<T, WatchFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Watch.
+     * @param {WatchCreateArgs} args - Arguments to create a Watch.
+     * @example
+     * // Create one Watch
+     * const Watch = await prisma.watch.create({
+     *   data: {
+     *     // ... data to create a Watch
+     *   }
+     * })
+     * 
+     */
+    create<T extends WatchCreateArgs>(args: SelectSubset<T, WatchCreateArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Watches.
+     * @param {WatchCreateManyArgs} args - Arguments to create many Watches.
+     * @example
+     * // Create many Watches
+     * const watch = await prisma.watch.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends WatchCreateManyArgs>(args?: SelectSubset<T, WatchCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Watches and returns the data saved in the database.
+     * @param {WatchCreateManyAndReturnArgs} args - Arguments to create many Watches.
+     * @example
+     * // Create many Watches
+     * const watch = await prisma.watch.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Watches and only return the `id`
+     * const watchWithIdOnly = await prisma.watch.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends WatchCreateManyAndReturnArgs>(args?: SelectSubset<T, WatchCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Watch.
+     * @param {WatchDeleteArgs} args - Arguments to delete one Watch.
+     * @example
+     * // Delete one Watch
+     * const Watch = await prisma.watch.delete({
+     *   where: {
+     *     // ... filter to delete one Watch
+     *   }
+     * })
+     * 
+     */
+    delete<T extends WatchDeleteArgs>(args: SelectSubset<T, WatchDeleteArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Watch.
+     * @param {WatchUpdateArgs} args - Arguments to update one Watch.
+     * @example
+     * // Update one Watch
+     * const watch = await prisma.watch.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends WatchUpdateArgs>(args: SelectSubset<T, WatchUpdateArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Watches.
+     * @param {WatchDeleteManyArgs} args - Arguments to filter Watches to delete.
+     * @example
+     * // Delete a few Watches
+     * const { count } = await prisma.watch.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends WatchDeleteManyArgs>(args?: SelectSubset<T, WatchDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Watches.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Watches
+     * const watch = await prisma.watch.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends WatchUpdateManyArgs>(args: SelectSubset<T, WatchUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Watches and returns the data updated in the database.
+     * @param {WatchUpdateManyAndReturnArgs} args - Arguments to update many Watches.
+     * @example
+     * // Update many Watches
+     * const watch = await prisma.watch.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Watches and only return the `id`
+     * const watchWithIdOnly = await prisma.watch.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends WatchUpdateManyAndReturnArgs>(args: SelectSubset<T, WatchUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Watch.
+     * @param {WatchUpsertArgs} args - Arguments to update or create a Watch.
+     * @example
+     * // Update or create a Watch
+     * const watch = await prisma.watch.upsert({
+     *   create: {
+     *     // ... data to create a Watch
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Watch we want to update
+     *   }
+     * })
+     */
+    upsert<T extends WatchUpsertArgs>(args: SelectSubset<T, WatchUpsertArgs<ExtArgs>>): Prisma__WatchClient<$Result.GetResult<Prisma.$WatchPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Watches.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchCountArgs} args - Arguments to filter Watches to count.
+     * @example
+     * // Count the number of Watches
+     * const count = await prisma.watch.count({
+     *   where: {
+     *     // ... the filter for the Watches we want to count
+     *   }
+     * })
+    **/
+    count<T extends WatchCountArgs>(
+      args?: Subset<T, WatchCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], WatchCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Watch.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends WatchAggregateArgs>(args: Subset<T, WatchAggregateArgs>): Prisma.PrismaPromise<GetWatchAggregateType<T>>
+
+    /**
+     * Group by Watch.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends WatchGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: WatchGroupByArgs['orderBy'] }
+        : { orderBy?: WatchGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, WatchGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetWatchGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Watch model
+   */
+  readonly fields: WatchFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Watch.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__WatchClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends Watch$userArgs<ExtArgs> = {}>(args?: Subset<T, Watch$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Watch model
+   */
+  interface WatchFieldRefs {
+    readonly id: FieldRef<"Watch", 'String'>
+    readonly tokenHash: FieldRef<"Watch", 'String'>
+    readonly code: FieldRef<"Watch", 'String'>
+    readonly codeExpiresAt: FieldRef<"Watch", 'DateTime'>
+    readonly userId: FieldRef<"Watch", 'String'>
+    readonly linkedAt: FieldRef<"Watch", 'DateTime'>
+    readonly lastSeenAt: FieldRef<"Watch", 'DateTime'>
+    readonly createdAt: FieldRef<"Watch", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Watch findUnique
+   */
+  export type WatchFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * Filter, which Watch to fetch.
+     */
+    where: WatchWhereUniqueInput
+  }
+
+  /**
+   * Watch findUniqueOrThrow
+   */
+  export type WatchFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * Filter, which Watch to fetch.
+     */
+    where: WatchWhereUniqueInput
+  }
+
+  /**
+   * Watch findFirst
+   */
+  export type WatchFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * Filter, which Watch to fetch.
+     */
+    where?: WatchWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Watches to fetch.
+     */
+    orderBy?: WatchOrderByWithRelationInput | WatchOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Watches.
+     */
+    cursor?: WatchWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Watches from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Watches.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Watches.
+     */
+    distinct?: WatchScalarFieldEnum | WatchScalarFieldEnum[]
+  }
+
+  /**
+   * Watch findFirstOrThrow
+   */
+  export type WatchFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * Filter, which Watch to fetch.
+     */
+    where?: WatchWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Watches to fetch.
+     */
+    orderBy?: WatchOrderByWithRelationInput | WatchOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Watches.
+     */
+    cursor?: WatchWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Watches from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Watches.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Watches.
+     */
+    distinct?: WatchScalarFieldEnum | WatchScalarFieldEnum[]
+  }
+
+  /**
+   * Watch findMany
+   */
+  export type WatchFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * Filter, which Watches to fetch.
+     */
+    where?: WatchWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Watches to fetch.
+     */
+    orderBy?: WatchOrderByWithRelationInput | WatchOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Watches.
+     */
+    cursor?: WatchWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Watches from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Watches.
+     */
+    skip?: number
+    distinct?: WatchScalarFieldEnum | WatchScalarFieldEnum[]
+  }
+
+  /**
+   * Watch create
+   */
+  export type WatchCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Watch.
+     */
+    data: XOR<WatchCreateInput, WatchUncheckedCreateInput>
+  }
+
+  /**
+   * Watch createMany
+   */
+  export type WatchCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Watches.
+     */
+    data: WatchCreateManyInput | WatchCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Watch createManyAndReturn
+   */
+  export type WatchCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * The data used to create many Watches.
+     */
+    data: WatchCreateManyInput | WatchCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Watch update
+   */
+  export type WatchUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Watch.
+     */
+    data: XOR<WatchUpdateInput, WatchUncheckedUpdateInput>
+    /**
+     * Choose, which Watch to update.
+     */
+    where: WatchWhereUniqueInput
+  }
+
+  /**
+   * Watch updateMany
+   */
+  export type WatchUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Watches.
+     */
+    data: XOR<WatchUpdateManyMutationInput, WatchUncheckedUpdateManyInput>
+    /**
+     * Filter which Watches to update
+     */
+    where?: WatchWhereInput
+    /**
+     * Limit how many Watches to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Watch updateManyAndReturn
+   */
+  export type WatchUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * The data used to update Watches.
+     */
+    data: XOR<WatchUpdateManyMutationInput, WatchUncheckedUpdateManyInput>
+    /**
+     * Filter which Watches to update
+     */
+    where?: WatchWhereInput
+    /**
+     * Limit how many Watches to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Watch upsert
+   */
+  export type WatchUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Watch to update in case it exists.
+     */
+    where: WatchWhereUniqueInput
+    /**
+     * In case the Watch found by the `where` argument doesn't exist, create a new Watch with this data.
+     */
+    create: XOR<WatchCreateInput, WatchUncheckedCreateInput>
+    /**
+     * In case the Watch was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<WatchUpdateInput, WatchUncheckedUpdateInput>
+  }
+
+  /**
+   * Watch delete
+   */
+  export type WatchDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+    /**
+     * Filter which Watch to delete.
+     */
+    where: WatchWhereUniqueInput
+  }
+
+  /**
+   * Watch deleteMany
+   */
+  export type WatchDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Watches to delete
+     */
+    where?: WatchWhereInput
+    /**
+     * Limit how many Watches to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Watch.user
+   */
+  export type Watch$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * Watch without action
+   */
+  export type WatchDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Watch
+     */
+    select?: WatchSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Watch
+     */
+    omit?: WatchOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PinnedBusStop
+   */
+
+  export type AggregatePinnedBusStop = {
+    _count: PinnedBusStopCountAggregateOutputType | null
+    _avg: PinnedBusStopAvgAggregateOutputType | null
+    _sum: PinnedBusStopSumAggregateOutputType | null
+    _min: PinnedBusStopMinAggregateOutputType | null
+    _max: PinnedBusStopMaxAggregateOutputType | null
+  }
+
+  export type PinnedBusStopAvgAggregateOutputType = {
+    position: number | null
+  }
+
+  export type PinnedBusStopSumAggregateOutputType = {
+    position: number | null
+  }
+
+  export type PinnedBusStopMinAggregateOutputType = {
+    userId: string | null
+    stopId: string | null
+    name: string | null
+    position: number | null
+  }
+
+  export type PinnedBusStopMaxAggregateOutputType = {
+    userId: string | null
+    stopId: string | null
+    name: string | null
+    position: number | null
+  }
+
+  export type PinnedBusStopCountAggregateOutputType = {
+    userId: number
+    stopId: number
+    name: number
+    position: number
+    _all: number
+  }
+
+
+  export type PinnedBusStopAvgAggregateInputType = {
+    position?: true
+  }
+
+  export type PinnedBusStopSumAggregateInputType = {
+    position?: true
+  }
+
+  export type PinnedBusStopMinAggregateInputType = {
+    userId?: true
+    stopId?: true
+    name?: true
+    position?: true
+  }
+
+  export type PinnedBusStopMaxAggregateInputType = {
+    userId?: true
+    stopId?: true
+    name?: true
+    position?: true
+  }
+
+  export type PinnedBusStopCountAggregateInputType = {
+    userId?: true
+    stopId?: true
+    name?: true
+    position?: true
+    _all?: true
+  }
+
+  export type PinnedBusStopAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PinnedBusStop to aggregate.
+     */
+    where?: PinnedBusStopWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PinnedBusStops to fetch.
+     */
+    orderBy?: PinnedBusStopOrderByWithRelationInput | PinnedBusStopOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PinnedBusStopWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PinnedBusStops from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PinnedBusStops.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PinnedBusStops
+    **/
+    _count?: true | PinnedBusStopCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PinnedBusStopAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PinnedBusStopSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PinnedBusStopMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PinnedBusStopMaxAggregateInputType
+  }
+
+  export type GetPinnedBusStopAggregateType<T extends PinnedBusStopAggregateArgs> = {
+        [P in keyof T & keyof AggregatePinnedBusStop]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePinnedBusStop[P]>
+      : GetScalarType<T[P], AggregatePinnedBusStop[P]>
+  }
+
+
+
+
+  export type PinnedBusStopGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PinnedBusStopWhereInput
+    orderBy?: PinnedBusStopOrderByWithAggregationInput | PinnedBusStopOrderByWithAggregationInput[]
+    by: PinnedBusStopScalarFieldEnum[] | PinnedBusStopScalarFieldEnum
+    having?: PinnedBusStopScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PinnedBusStopCountAggregateInputType | true
+    _avg?: PinnedBusStopAvgAggregateInputType
+    _sum?: PinnedBusStopSumAggregateInputType
+    _min?: PinnedBusStopMinAggregateInputType
+    _max?: PinnedBusStopMaxAggregateInputType
+  }
+
+  export type PinnedBusStopGroupByOutputType = {
+    userId: string
+    stopId: string
+    name: string
+    position: number
+    _count: PinnedBusStopCountAggregateOutputType | null
+    _avg: PinnedBusStopAvgAggregateOutputType | null
+    _sum: PinnedBusStopSumAggregateOutputType | null
+    _min: PinnedBusStopMinAggregateOutputType | null
+    _max: PinnedBusStopMaxAggregateOutputType | null
+  }
+
+  type GetPinnedBusStopGroupByPayload<T extends PinnedBusStopGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PinnedBusStopGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PinnedBusStopGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PinnedBusStopGroupByOutputType[P]>
+            : GetScalarType<T[P], PinnedBusStopGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PinnedBusStopSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    stopId?: boolean
+    name?: boolean
+    position?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["pinnedBusStop"]>
+
+  export type PinnedBusStopSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    stopId?: boolean
+    name?: boolean
+    position?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["pinnedBusStop"]>
+
+  export type PinnedBusStopSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    stopId?: boolean
+    name?: boolean
+    position?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["pinnedBusStop"]>
+
+  export type PinnedBusStopSelectScalar = {
+    userId?: boolean
+    stopId?: boolean
+    name?: boolean
+    position?: boolean
+  }
+
+  export type PinnedBusStopOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"userId" | "stopId" | "name" | "position", ExtArgs["result"]["pinnedBusStop"]>
+  export type PinnedBusStopInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type PinnedBusStopIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type PinnedBusStopIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $PinnedBusStopPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PinnedBusStop"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      userId: string
+      stopId: string
+      name: string
+      position: number
+    }, ExtArgs["result"]["pinnedBusStop"]>
+    composites: {}
+  }
+
+  type PinnedBusStopGetPayload<S extends boolean | null | undefined | PinnedBusStopDefaultArgs> = $Result.GetResult<Prisma.$PinnedBusStopPayload, S>
+
+  type PinnedBusStopCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PinnedBusStopFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PinnedBusStopCountAggregateInputType | true
+    }
+
+  export interface PinnedBusStopDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PinnedBusStop'], meta: { name: 'PinnedBusStop' } }
+    /**
+     * Find zero or one PinnedBusStop that matches the filter.
+     * @param {PinnedBusStopFindUniqueArgs} args - Arguments to find a PinnedBusStop
+     * @example
+     * // Get one PinnedBusStop
+     * const pinnedBusStop = await prisma.pinnedBusStop.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PinnedBusStopFindUniqueArgs>(args: SelectSubset<T, PinnedBusStopFindUniqueArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PinnedBusStop that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PinnedBusStopFindUniqueOrThrowArgs} args - Arguments to find a PinnedBusStop
+     * @example
+     * // Get one PinnedBusStop
+     * const pinnedBusStop = await prisma.pinnedBusStop.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PinnedBusStopFindUniqueOrThrowArgs>(args: SelectSubset<T, PinnedBusStopFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PinnedBusStop that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PinnedBusStopFindFirstArgs} args - Arguments to find a PinnedBusStop
+     * @example
+     * // Get one PinnedBusStop
+     * const pinnedBusStop = await prisma.pinnedBusStop.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PinnedBusStopFindFirstArgs>(args?: SelectSubset<T, PinnedBusStopFindFirstArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PinnedBusStop that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PinnedBusStopFindFirstOrThrowArgs} args - Arguments to find a PinnedBusStop
+     * @example
+     * // Get one PinnedBusStop
+     * const pinnedBusStop = await prisma.pinnedBusStop.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PinnedBusStopFindFirstOrThrowArgs>(args?: SelectSubset<T, PinnedBusStopFindFirstOrThrowArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PinnedBusStops that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PinnedBusStopFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PinnedBusStops
+     * const pinnedBusStops = await prisma.pinnedBusStop.findMany()
+     * 
+     * // Get first 10 PinnedBusStops
+     * const pinnedBusStops = await prisma.pinnedBusStop.findMany({ take: 10 })
+     * 
+     * // Only select the `userId`
+     * const pinnedBusStopWithUserIdOnly = await prisma.pinnedBusStop.findMany({ select: { userId: true } })
+     * 
+     */
+    findMany<T extends PinnedBusStopFindManyArgs>(args?: SelectSubset<T, PinnedBusStopFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PinnedBusStop.
+     * @param {PinnedBusStopCreateArgs} args - Arguments to create a PinnedBusStop.
+     * @example
+     * // Create one PinnedBusStop
+     * const PinnedBusStop = await prisma.pinnedBusStop.create({
+     *   data: {
+     *     // ... data to create a PinnedBusStop
+     *   }
+     * })
+     * 
+     */
+    create<T extends PinnedBusStopCreateArgs>(args: SelectSubset<T, PinnedBusStopCreateArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PinnedBusStops.
+     * @param {PinnedBusStopCreateManyArgs} args - Arguments to create many PinnedBusStops.
+     * @example
+     * // Create many PinnedBusStops
+     * const pinnedBusStop = await prisma.pinnedBusStop.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PinnedBusStopCreateManyArgs>(args?: SelectSubset<T, PinnedBusStopCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PinnedBusStops and returns the data saved in the database.
+     * @param {PinnedBusStopCreateManyAndReturnArgs} args - Arguments to create many PinnedBusStops.
+     * @example
+     * // Create many PinnedBusStops
+     * const pinnedBusStop = await prisma.pinnedBusStop.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PinnedBusStops and only return the `userId`
+     * const pinnedBusStopWithUserIdOnly = await prisma.pinnedBusStop.createManyAndReturn({
+     *   select: { userId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PinnedBusStopCreateManyAndReturnArgs>(args?: SelectSubset<T, PinnedBusStopCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PinnedBusStop.
+     * @param {PinnedBusStopDeleteArgs} args - Arguments to delete one PinnedBusStop.
+     * @example
+     * // Delete one PinnedBusStop
+     * const PinnedBusStop = await prisma.pinnedBusStop.delete({
+     *   where: {
+     *     // ... filter to delete one PinnedBusStop
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PinnedBusStopDeleteArgs>(args: SelectSubset<T, PinnedBusStopDeleteArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PinnedBusStop.
+     * @param {PinnedBusStopUpdateArgs} args - Arguments to update one PinnedBusStop.
+     * @example
+     * // Update one PinnedBusStop
+     * const pinnedBusStop = await prisma.pinnedBusStop.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PinnedBusStopUpdateArgs>(args: SelectSubset<T, PinnedBusStopUpdateArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PinnedBusStops.
+     * @param {PinnedBusStopDeleteManyArgs} args - Arguments to filter PinnedBusStops to delete.
+     * @example
+     * // Delete a few PinnedBusStops
+     * const { count } = await prisma.pinnedBusStop.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PinnedBusStopDeleteManyArgs>(args?: SelectSubset<T, PinnedBusStopDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PinnedBusStops.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PinnedBusStopUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PinnedBusStops
+     * const pinnedBusStop = await prisma.pinnedBusStop.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PinnedBusStopUpdateManyArgs>(args: SelectSubset<T, PinnedBusStopUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PinnedBusStops and returns the data updated in the database.
+     * @param {PinnedBusStopUpdateManyAndReturnArgs} args - Arguments to update many PinnedBusStops.
+     * @example
+     * // Update many PinnedBusStops
+     * const pinnedBusStop = await prisma.pinnedBusStop.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PinnedBusStops and only return the `userId`
+     * const pinnedBusStopWithUserIdOnly = await prisma.pinnedBusStop.updateManyAndReturn({
+     *   select: { userId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PinnedBusStopUpdateManyAndReturnArgs>(args: SelectSubset<T, PinnedBusStopUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PinnedBusStop.
+     * @param {PinnedBusStopUpsertArgs} args - Arguments to update or create a PinnedBusStop.
+     * @example
+     * // Update or create a PinnedBusStop
+     * const pinnedBusStop = await prisma.pinnedBusStop.upsert({
+     *   create: {
+     *     // ... data to create a PinnedBusStop
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PinnedBusStop we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PinnedBusStopUpsertArgs>(args: SelectSubset<T, PinnedBusStopUpsertArgs<ExtArgs>>): Prisma__PinnedBusStopClient<$Result.GetResult<Prisma.$PinnedBusStopPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PinnedBusStops.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PinnedBusStopCountArgs} args - Arguments to filter PinnedBusStops to count.
+     * @example
+     * // Count the number of PinnedBusStops
+     * const count = await prisma.pinnedBusStop.count({
+     *   where: {
+     *     // ... the filter for the PinnedBusStops we want to count
+     *   }
+     * })
+    **/
+    count<T extends PinnedBusStopCountArgs>(
+      args?: Subset<T, PinnedBusStopCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PinnedBusStopCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PinnedBusStop.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PinnedBusStopAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PinnedBusStopAggregateArgs>(args: Subset<T, PinnedBusStopAggregateArgs>): Prisma.PrismaPromise<GetPinnedBusStopAggregateType<T>>
+
+    /**
+     * Group by PinnedBusStop.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PinnedBusStopGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PinnedBusStopGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PinnedBusStopGroupByArgs['orderBy'] }
+        : { orderBy?: PinnedBusStopGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PinnedBusStopGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPinnedBusStopGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PinnedBusStop model
+   */
+  readonly fields: PinnedBusStopFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PinnedBusStop.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PinnedBusStopClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PinnedBusStop model
+   */
+  interface PinnedBusStopFieldRefs {
+    readonly userId: FieldRef<"PinnedBusStop", 'String'>
+    readonly stopId: FieldRef<"PinnedBusStop", 'String'>
+    readonly name: FieldRef<"PinnedBusStop", 'String'>
+    readonly position: FieldRef<"PinnedBusStop", 'Int'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PinnedBusStop findUnique
+   */
+  export type PinnedBusStopFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * Filter, which PinnedBusStop to fetch.
+     */
+    where: PinnedBusStopWhereUniqueInput
+  }
+
+  /**
+   * PinnedBusStop findUniqueOrThrow
+   */
+  export type PinnedBusStopFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * Filter, which PinnedBusStop to fetch.
+     */
+    where: PinnedBusStopWhereUniqueInput
+  }
+
+  /**
+   * PinnedBusStop findFirst
+   */
+  export type PinnedBusStopFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * Filter, which PinnedBusStop to fetch.
+     */
+    where?: PinnedBusStopWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PinnedBusStops to fetch.
+     */
+    orderBy?: PinnedBusStopOrderByWithRelationInput | PinnedBusStopOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PinnedBusStops.
+     */
+    cursor?: PinnedBusStopWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PinnedBusStops from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PinnedBusStops.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PinnedBusStops.
+     */
+    distinct?: PinnedBusStopScalarFieldEnum | PinnedBusStopScalarFieldEnum[]
+  }
+
+  /**
+   * PinnedBusStop findFirstOrThrow
+   */
+  export type PinnedBusStopFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * Filter, which PinnedBusStop to fetch.
+     */
+    where?: PinnedBusStopWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PinnedBusStops to fetch.
+     */
+    orderBy?: PinnedBusStopOrderByWithRelationInput | PinnedBusStopOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PinnedBusStops.
+     */
+    cursor?: PinnedBusStopWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PinnedBusStops from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PinnedBusStops.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PinnedBusStops.
+     */
+    distinct?: PinnedBusStopScalarFieldEnum | PinnedBusStopScalarFieldEnum[]
+  }
+
+  /**
+   * PinnedBusStop findMany
+   */
+  export type PinnedBusStopFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * Filter, which PinnedBusStops to fetch.
+     */
+    where?: PinnedBusStopWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PinnedBusStops to fetch.
+     */
+    orderBy?: PinnedBusStopOrderByWithRelationInput | PinnedBusStopOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PinnedBusStops.
+     */
+    cursor?: PinnedBusStopWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PinnedBusStops from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PinnedBusStops.
+     */
+    skip?: number
+    distinct?: PinnedBusStopScalarFieldEnum | PinnedBusStopScalarFieldEnum[]
+  }
+
+  /**
+   * PinnedBusStop create
+   */
+  export type PinnedBusStopCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * The data needed to create a PinnedBusStop.
+     */
+    data: XOR<PinnedBusStopCreateInput, PinnedBusStopUncheckedCreateInput>
+  }
+
+  /**
+   * PinnedBusStop createMany
+   */
+  export type PinnedBusStopCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PinnedBusStops.
+     */
+    data: PinnedBusStopCreateManyInput | PinnedBusStopCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PinnedBusStop createManyAndReturn
+   */
+  export type PinnedBusStopCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * The data used to create many PinnedBusStops.
+     */
+    data: PinnedBusStopCreateManyInput | PinnedBusStopCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PinnedBusStop update
+   */
+  export type PinnedBusStopUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * The data needed to update a PinnedBusStop.
+     */
+    data: XOR<PinnedBusStopUpdateInput, PinnedBusStopUncheckedUpdateInput>
+    /**
+     * Choose, which PinnedBusStop to update.
+     */
+    where: PinnedBusStopWhereUniqueInput
+  }
+
+  /**
+   * PinnedBusStop updateMany
+   */
+  export type PinnedBusStopUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PinnedBusStops.
+     */
+    data: XOR<PinnedBusStopUpdateManyMutationInput, PinnedBusStopUncheckedUpdateManyInput>
+    /**
+     * Filter which PinnedBusStops to update
+     */
+    where?: PinnedBusStopWhereInput
+    /**
+     * Limit how many PinnedBusStops to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PinnedBusStop updateManyAndReturn
+   */
+  export type PinnedBusStopUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * The data used to update PinnedBusStops.
+     */
+    data: XOR<PinnedBusStopUpdateManyMutationInput, PinnedBusStopUncheckedUpdateManyInput>
+    /**
+     * Filter which PinnedBusStops to update
+     */
+    where?: PinnedBusStopWhereInput
+    /**
+     * Limit how many PinnedBusStops to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PinnedBusStop upsert
+   */
+  export type PinnedBusStopUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * The filter to search for the PinnedBusStop to update in case it exists.
+     */
+    where: PinnedBusStopWhereUniqueInput
+    /**
+     * In case the PinnedBusStop found by the `where` argument doesn't exist, create a new PinnedBusStop with this data.
+     */
+    create: XOR<PinnedBusStopCreateInput, PinnedBusStopUncheckedCreateInput>
+    /**
+     * In case the PinnedBusStop was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PinnedBusStopUpdateInput, PinnedBusStopUncheckedUpdateInput>
+  }
+
+  /**
+   * PinnedBusStop delete
+   */
+  export type PinnedBusStopDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
+    /**
+     * Filter which PinnedBusStop to delete.
+     */
+    where: PinnedBusStopWhereUniqueInput
+  }
+
+  /**
+   * PinnedBusStop deleteMany
+   */
+  export type PinnedBusStopDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PinnedBusStops to delete
+     */
+    where?: PinnedBusStopWhereInput
+    /**
+     * Limit how many PinnedBusStops to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PinnedBusStop without action
+   */
+  export type PinnedBusStopDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedBusStop
+     */
+    select?: PinnedBusStopSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedBusStop
+     */
+    omit?: PinnedBusStopOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedBusStopInclude<ExtArgs> | null
   }
 
 
@@ -25979,6 +28430,30 @@ export namespace Prisma {
   export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
+  export const WatchScalarFieldEnum: {
+    id: 'id',
+    tokenHash: 'tokenHash',
+    code: 'code',
+    codeExpiresAt: 'codeExpiresAt',
+    userId: 'userId',
+    linkedAt: 'linkedAt',
+    lastSeenAt: 'lastSeenAt',
+    createdAt: 'createdAt'
+  };
+
+  export type WatchScalarFieldEnum = (typeof WatchScalarFieldEnum)[keyof typeof WatchScalarFieldEnum]
+
+
+  export const PinnedBusStopScalarFieldEnum: {
+    userId: 'userId',
+    stopId: 'stopId',
+    name: 'name',
+    position: 'position'
+  };
+
+  export type PinnedBusStopScalarFieldEnum = (typeof PinnedBusStopScalarFieldEnum)[keyof typeof PinnedBusStopScalarFieldEnum]
+
+
   export const ReceiptScalarFieldEnum: {
     id: 'id',
     userId: 'userId',
@@ -26304,6 +28779,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Int'
+   */
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+  /**
+   * Reference to a field of type 'Int[]'
+   */
+  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Float'
    */
   export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -26371,20 +28860,6 @@ export namespace Prisma {
    */
   export type ListEnumPadelFormatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PadelFormat[]'>
     
-
-
-  /**
-   * Reference to a field of type 'Int'
-   */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-  /**
-   * Reference to a field of type 'Int[]'
-   */
-  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
   /**
    * Deep Input Types
    */
@@ -26407,6 +28882,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceListRelationFilter
     padelHosting?: PadelSpaceHostListRelationFilter
     padelPlayerLinks?: PadelPlayerLinkListRelationFilter
+    watches?: WatchListRelationFilter
+    pinnedBusStops?: PinnedBusStopListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -26423,6 +28900,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceOrderByRelationAggregateInput
     padelHosting?: PadelSpaceHostOrderByRelationAggregateInput
     padelPlayerLinks?: PadelPlayerLinkOrderByRelationAggregateInput
+    watches?: WatchOrderByRelationAggregateInput
+    pinnedBusStops?: PinnedBusStopOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -26442,6 +28921,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceListRelationFilter
     padelHosting?: PadelSpaceHostListRelationFilter
     padelPlayerLinks?: PadelPlayerLinkListRelationFilter
+    watches?: WatchListRelationFilter
+    pinnedBusStops?: PinnedBusStopListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -26464,6 +28945,129 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     avatarUrl?: StringNullableWithAggregatesFilter<"User"> | string | null
     admin?: BoolWithAggregatesFilter<"User"> | boolean
+  }
+
+  export type WatchWhereInput = {
+    AND?: WatchWhereInput | WatchWhereInput[]
+    OR?: WatchWhereInput[]
+    NOT?: WatchWhereInput | WatchWhereInput[]
+    id?: StringFilter<"Watch"> | string
+    tokenHash?: StringFilter<"Watch"> | string
+    code?: StringNullableFilter<"Watch"> | string | null
+    codeExpiresAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    userId?: StringNullableFilter<"Watch"> | string | null
+    linkedAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    lastSeenAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    createdAt?: DateTimeFilter<"Watch"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type WatchOrderByWithRelationInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    code?: SortOrderInput | SortOrder
+    codeExpiresAt?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    linkedAt?: SortOrderInput | SortOrder
+    lastSeenAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type WatchWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    tokenHash?: string
+    code?: string
+    AND?: WatchWhereInput | WatchWhereInput[]
+    OR?: WatchWhereInput[]
+    NOT?: WatchWhereInput | WatchWhereInput[]
+    codeExpiresAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    userId?: StringNullableFilter<"Watch"> | string | null
+    linkedAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    lastSeenAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    createdAt?: DateTimeFilter<"Watch"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "id" | "tokenHash" | "code">
+
+  export type WatchOrderByWithAggregationInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    code?: SortOrderInput | SortOrder
+    codeExpiresAt?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    linkedAt?: SortOrderInput | SortOrder
+    lastSeenAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: WatchCountOrderByAggregateInput
+    _max?: WatchMaxOrderByAggregateInput
+    _min?: WatchMinOrderByAggregateInput
+  }
+
+  export type WatchScalarWhereWithAggregatesInput = {
+    AND?: WatchScalarWhereWithAggregatesInput | WatchScalarWhereWithAggregatesInput[]
+    OR?: WatchScalarWhereWithAggregatesInput[]
+    NOT?: WatchScalarWhereWithAggregatesInput | WatchScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Watch"> | string
+    tokenHash?: StringWithAggregatesFilter<"Watch"> | string
+    code?: StringNullableWithAggregatesFilter<"Watch"> | string | null
+    codeExpiresAt?: DateTimeNullableWithAggregatesFilter<"Watch"> | Date | string | null
+    userId?: StringNullableWithAggregatesFilter<"Watch"> | string | null
+    linkedAt?: DateTimeNullableWithAggregatesFilter<"Watch"> | Date | string | null
+    lastSeenAt?: DateTimeNullableWithAggregatesFilter<"Watch"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"Watch"> | Date | string
+  }
+
+  export type PinnedBusStopWhereInput = {
+    AND?: PinnedBusStopWhereInput | PinnedBusStopWhereInput[]
+    OR?: PinnedBusStopWhereInput[]
+    NOT?: PinnedBusStopWhereInput | PinnedBusStopWhereInput[]
+    userId?: StringFilter<"PinnedBusStop"> | string
+    stopId?: StringFilter<"PinnedBusStop"> | string
+    name?: StringFilter<"PinnedBusStop"> | string
+    position?: IntFilter<"PinnedBusStop"> | number
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type PinnedBusStopOrderByWithRelationInput = {
+    userId?: SortOrder
+    stopId?: SortOrder
+    name?: SortOrder
+    position?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type PinnedBusStopWhereUniqueInput = Prisma.AtLeast<{
+    userId_stopId?: PinnedBusStopUserIdStopIdCompoundUniqueInput
+    AND?: PinnedBusStopWhereInput | PinnedBusStopWhereInput[]
+    OR?: PinnedBusStopWhereInput[]
+    NOT?: PinnedBusStopWhereInput | PinnedBusStopWhereInput[]
+    userId?: StringFilter<"PinnedBusStop"> | string
+    stopId?: StringFilter<"PinnedBusStop"> | string
+    name?: StringFilter<"PinnedBusStop"> | string
+    position?: IntFilter<"PinnedBusStop"> | number
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "userId_stopId">
+
+  export type PinnedBusStopOrderByWithAggregationInput = {
+    userId?: SortOrder
+    stopId?: SortOrder
+    name?: SortOrder
+    position?: SortOrder
+    _count?: PinnedBusStopCountOrderByAggregateInput
+    _avg?: PinnedBusStopAvgOrderByAggregateInput
+    _max?: PinnedBusStopMaxOrderByAggregateInput
+    _min?: PinnedBusStopMinOrderByAggregateInput
+    _sum?: PinnedBusStopSumOrderByAggregateInput
+  }
+
+  export type PinnedBusStopScalarWhereWithAggregatesInput = {
+    AND?: PinnedBusStopScalarWhereWithAggregatesInput | PinnedBusStopScalarWhereWithAggregatesInput[]
+    OR?: PinnedBusStopScalarWhereWithAggregatesInput[]
+    NOT?: PinnedBusStopScalarWhereWithAggregatesInput | PinnedBusStopScalarWhereWithAggregatesInput[]
+    userId?: StringWithAggregatesFilter<"PinnedBusStop"> | string
+    stopId?: StringWithAggregatesFilter<"PinnedBusStop"> | string
+    name?: StringWithAggregatesFilter<"PinnedBusStop"> | string
+    position?: IntWithAggregatesFilter<"PinnedBusStop"> | number
   }
 
   export type ReceiptWhereInput = {
@@ -27805,6 +30409,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -27821,6 +30427,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -27837,6 +30445,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -27853,6 +30463,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -27877,6 +30489,130 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     admin?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type WatchCreateInput = {
+    id?: string
+    tokenHash: string
+    code?: string | null
+    codeExpiresAt?: Date | string | null
+    linkedAt?: Date | string | null
+    lastSeenAt?: Date | string | null
+    createdAt?: Date | string
+    user?: UserCreateNestedOneWithoutWatchesInput
+  }
+
+  export type WatchUncheckedCreateInput = {
+    id?: string
+    tokenHash: string
+    code?: string | null
+    codeExpiresAt?: Date | string | null
+    userId?: string | null
+    linkedAt?: Date | string | null
+    lastSeenAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    codeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    linkedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSeenAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneWithoutWatchesNestedInput
+  }
+
+  export type WatchUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    codeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    linkedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSeenAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchCreateManyInput = {
+    id?: string
+    tokenHash: string
+    code?: string | null
+    codeExpiresAt?: Date | string | null
+    userId?: string | null
+    linkedAt?: Date | string | null
+    lastSeenAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    codeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    linkedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSeenAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    codeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    linkedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSeenAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PinnedBusStopCreateInput = {
+    stopId: string
+    name: string
+    position: number
+    user: UserCreateNestedOneWithoutPinnedBusStopsInput
+  }
+
+  export type PinnedBusStopUncheckedCreateInput = {
+    userId: string
+    stopId: string
+    name: string
+    position: number
+  }
+
+  export type PinnedBusStopUpdateInput = {
+    stopId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+    user?: UserUpdateOneRequiredWithoutPinnedBusStopsNestedInput
+  }
+
+  export type PinnedBusStopUncheckedUpdateInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    stopId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type PinnedBusStopCreateManyInput = {
+    userId: string
+    stopId: string
+    name: string
+    position: number
+  }
+
+  export type PinnedBusStopUpdateManyMutationInput = {
+    stopId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type PinnedBusStopUncheckedUpdateManyInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    stopId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
   }
 
   export type ReceiptCreateInput = {
@@ -29332,6 +32068,18 @@ export namespace Prisma {
     none?: PadelPlayerLinkWhereInput
   }
 
+  export type WatchListRelationFilter = {
+    every?: WatchWhereInput
+    some?: WatchWhereInput
+    none?: WatchWhereInput
+  }
+
+  export type PinnedBusStopListRelationFilter = {
+    every?: PinnedBusStopWhereInput
+    some?: PinnedBusStopWhereInput
+    none?: PinnedBusStopWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -29366,6 +32114,14 @@ export namespace Prisma {
   }
 
   export type PadelPlayerLinkOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type WatchOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type PinnedBusStopOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -29462,6 +32218,124 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
+  export type UserNullableScalarRelationFilter = {
+    is?: UserWhereInput | null
+    isNot?: UserWhereInput | null
+  }
+
+  export type WatchCountOrderByAggregateInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    code?: SortOrder
+    codeExpiresAt?: SortOrder
+    userId?: SortOrder
+    linkedAt?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type WatchMaxOrderByAggregateInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    code?: SortOrder
+    codeExpiresAt?: SortOrder
+    userId?: SortOrder
+    linkedAt?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type WatchMinOrderByAggregateInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    code?: SortOrder
+    codeExpiresAt?: SortOrder
+    userId?: SortOrder
+    linkedAt?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type UserScalarRelationFilter = {
+    is?: UserWhereInput
+    isNot?: UserWhereInput
+  }
+
+  export type PinnedBusStopUserIdStopIdCompoundUniqueInput = {
+    userId: string
+    stopId: string
+  }
+
+  export type PinnedBusStopCountOrderByAggregateInput = {
+    userId?: SortOrder
+    stopId?: SortOrder
+    name?: SortOrder
+    position?: SortOrder
+  }
+
+  export type PinnedBusStopAvgOrderByAggregateInput = {
+    position?: SortOrder
+  }
+
+  export type PinnedBusStopMaxOrderByAggregateInput = {
+    userId?: SortOrder
+    stopId?: SortOrder
+    name?: SortOrder
+    position?: SortOrder
+  }
+
+  export type PinnedBusStopMinOrderByAggregateInput = {
+    userId?: SortOrder
+    stopId?: SortOrder
+    name?: SortOrder
+    position?: SortOrder
+  }
+
+  export type PinnedBusStopSumOrderByAggregateInput = {
+    position?: SortOrder
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
   export type FloatFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel>
     in?: number[] | ListFloatFieldRefInput<$PrismaModel>
@@ -29494,11 +32368,6 @@ export namespace Prisma {
     gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-  }
-
-  export type UserScalarRelationFilter = {
-    is?: UserWhereInput
-    isNot?: UserWhereInput
   }
 
   export type ReceiptItemGroupListRelationFilter = {
@@ -29559,20 +32428,6 @@ export namespace Prisma {
 
   export type ReceiptSumOrderByAggregateInput = {
     totalPrice?: SortOrder
-  }
-
-  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type FloatWithAggregatesFilter<$PrismaModel = never> = {
@@ -30233,17 +33088,6 @@ export namespace Prisma {
     not?: NestedEnumPadelFormatFilter<$PrismaModel> | $Enums.PadelFormat
   }
 
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
-  }
-
   export type StringNullableListFilter<$PrismaModel = never> = {
     equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
     has?: string | StringFieldRefInput<$PrismaModel> | null
@@ -30261,11 +33105,6 @@ export namespace Prisma {
     gt?: number | IntFieldRefInput<$PrismaModel>
     gte?: number | IntFieldRefInput<$PrismaModel>
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
-  }
-
-  export type UserNullableScalarRelationFilter = {
-    is?: UserWhereInput | null
-    isNot?: UserWhereInput | null
   }
 
   export type PadelPlayerListRelationFilter = {
@@ -30357,22 +33196,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumPadelFormatFilter<$PrismaModel>
     _max?: NestedEnumPadelFormatFilter<$PrismaModel>
-  }
-
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -30583,6 +33406,20 @@ export namespace Prisma {
     connect?: PadelPlayerLinkWhereUniqueInput | PadelPlayerLinkWhereUniqueInput[]
   }
 
+  export type WatchCreateNestedManyWithoutUserInput = {
+    create?: XOR<WatchCreateWithoutUserInput, WatchUncheckedCreateWithoutUserInput> | WatchCreateWithoutUserInput[] | WatchUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: WatchCreateOrConnectWithoutUserInput | WatchCreateOrConnectWithoutUserInput[]
+    createMany?: WatchCreateManyUserInputEnvelope
+    connect?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+  }
+
+  export type PinnedBusStopCreateNestedManyWithoutUserInput = {
+    create?: XOR<PinnedBusStopCreateWithoutUserInput, PinnedBusStopUncheckedCreateWithoutUserInput> | PinnedBusStopCreateWithoutUserInput[] | PinnedBusStopUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: PinnedBusStopCreateOrConnectWithoutUserInput | PinnedBusStopCreateOrConnectWithoutUserInput[]
+    createMany?: PinnedBusStopCreateManyUserInputEnvelope
+    connect?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+  }
+
   export type ReceiptUncheckedCreateNestedManyWithoutCreatedByInput = {
     create?: XOR<ReceiptCreateWithoutCreatedByInput, ReceiptUncheckedCreateWithoutCreatedByInput> | ReceiptCreateWithoutCreatedByInput[] | ReceiptUncheckedCreateWithoutCreatedByInput[]
     connectOrCreate?: ReceiptCreateOrConnectWithoutCreatedByInput | ReceiptCreateOrConnectWithoutCreatedByInput[]
@@ -30636,6 +33473,20 @@ export namespace Prisma {
     connectOrCreate?: PadelPlayerLinkCreateOrConnectWithoutUserInput | PadelPlayerLinkCreateOrConnectWithoutUserInput[]
     createMany?: PadelPlayerLinkCreateManyUserInputEnvelope
     connect?: PadelPlayerLinkWhereUniqueInput | PadelPlayerLinkWhereUniqueInput[]
+  }
+
+  export type WatchUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<WatchCreateWithoutUserInput, WatchUncheckedCreateWithoutUserInput> | WatchCreateWithoutUserInput[] | WatchUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: WatchCreateOrConnectWithoutUserInput | WatchCreateOrConnectWithoutUserInput[]
+    createMany?: WatchCreateManyUserInputEnvelope
+    connect?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+  }
+
+  export type PinnedBusStopUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<PinnedBusStopCreateWithoutUserInput, PinnedBusStopUncheckedCreateWithoutUserInput> | PinnedBusStopCreateWithoutUserInput[] | PinnedBusStopUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: PinnedBusStopCreateOrConnectWithoutUserInput | PinnedBusStopCreateOrConnectWithoutUserInput[]
+    createMany?: PinnedBusStopCreateManyUserInputEnvelope
+    connect?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -30765,6 +33616,34 @@ export namespace Prisma {
     deleteMany?: PadelPlayerLinkScalarWhereInput | PadelPlayerLinkScalarWhereInput[]
   }
 
+  export type WatchUpdateManyWithoutUserNestedInput = {
+    create?: XOR<WatchCreateWithoutUserInput, WatchUncheckedCreateWithoutUserInput> | WatchCreateWithoutUserInput[] | WatchUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: WatchCreateOrConnectWithoutUserInput | WatchCreateOrConnectWithoutUserInput[]
+    upsert?: WatchUpsertWithWhereUniqueWithoutUserInput | WatchUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: WatchCreateManyUserInputEnvelope
+    set?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    disconnect?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    delete?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    connect?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    update?: WatchUpdateWithWhereUniqueWithoutUserInput | WatchUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: WatchUpdateManyWithWhereWithoutUserInput | WatchUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: WatchScalarWhereInput | WatchScalarWhereInput[]
+  }
+
+  export type PinnedBusStopUpdateManyWithoutUserNestedInput = {
+    create?: XOR<PinnedBusStopCreateWithoutUserInput, PinnedBusStopUncheckedCreateWithoutUserInput> | PinnedBusStopCreateWithoutUserInput[] | PinnedBusStopUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: PinnedBusStopCreateOrConnectWithoutUserInput | PinnedBusStopCreateOrConnectWithoutUserInput[]
+    upsert?: PinnedBusStopUpsertWithWhereUniqueWithoutUserInput | PinnedBusStopUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: PinnedBusStopCreateManyUserInputEnvelope
+    set?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    disconnect?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    delete?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    connect?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    update?: PinnedBusStopUpdateWithWhereUniqueWithoutUserInput | PinnedBusStopUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: PinnedBusStopUpdateManyWithWhereWithoutUserInput | PinnedBusStopUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: PinnedBusStopScalarWhereInput | PinnedBusStopScalarWhereInput[]
+  }
+
   export type ReceiptUncheckedUpdateManyWithoutCreatedByNestedInput = {
     create?: XOR<ReceiptCreateWithoutCreatedByInput, ReceiptUncheckedCreateWithoutCreatedByInput> | ReceiptCreateWithoutCreatedByInput[] | ReceiptUncheckedCreateWithoutCreatedByInput[]
     connectOrCreate?: ReceiptCreateOrConnectWithoutCreatedByInput | ReceiptCreateOrConnectWithoutCreatedByInput[]
@@ -30876,6 +33755,76 @@ export namespace Prisma {
     deleteMany?: PadelPlayerLinkScalarWhereInput | PadelPlayerLinkScalarWhereInput[]
   }
 
+  export type WatchUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<WatchCreateWithoutUserInput, WatchUncheckedCreateWithoutUserInput> | WatchCreateWithoutUserInput[] | WatchUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: WatchCreateOrConnectWithoutUserInput | WatchCreateOrConnectWithoutUserInput[]
+    upsert?: WatchUpsertWithWhereUniqueWithoutUserInput | WatchUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: WatchCreateManyUserInputEnvelope
+    set?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    disconnect?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    delete?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    connect?: WatchWhereUniqueInput | WatchWhereUniqueInput[]
+    update?: WatchUpdateWithWhereUniqueWithoutUserInput | WatchUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: WatchUpdateManyWithWhereWithoutUserInput | WatchUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: WatchScalarWhereInput | WatchScalarWhereInput[]
+  }
+
+  export type PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<PinnedBusStopCreateWithoutUserInput, PinnedBusStopUncheckedCreateWithoutUserInput> | PinnedBusStopCreateWithoutUserInput[] | PinnedBusStopUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: PinnedBusStopCreateOrConnectWithoutUserInput | PinnedBusStopCreateOrConnectWithoutUserInput[]
+    upsert?: PinnedBusStopUpsertWithWhereUniqueWithoutUserInput | PinnedBusStopUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: PinnedBusStopCreateManyUserInputEnvelope
+    set?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    disconnect?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    delete?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    connect?: PinnedBusStopWhereUniqueInput | PinnedBusStopWhereUniqueInput[]
+    update?: PinnedBusStopUpdateWithWhereUniqueWithoutUserInput | PinnedBusStopUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: PinnedBusStopUpdateManyWithWhereWithoutUserInput | PinnedBusStopUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: PinnedBusStopScalarWhereInput | PinnedBusStopScalarWhereInput[]
+  }
+
+  export type UserCreateNestedOneWithoutWatchesInput = {
+    create?: XOR<UserCreateWithoutWatchesInput, UserUncheckedCreateWithoutWatchesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutWatchesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
+  }
+
+  export type UserUpdateOneWithoutWatchesNestedInput = {
+    create?: XOR<UserCreateWithoutWatchesInput, UserUncheckedCreateWithoutWatchesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutWatchesInput
+    upsert?: UserUpsertWithoutWatchesInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutWatchesInput, UserUpdateWithoutWatchesInput>, UserUncheckedUpdateWithoutWatchesInput>
+  }
+
+  export type UserCreateNestedOneWithoutPinnedBusStopsInput = {
+    create?: XOR<UserCreateWithoutPinnedBusStopsInput, UserUncheckedCreateWithoutPinnedBusStopsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPinnedBusStopsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type UserUpdateOneRequiredWithoutPinnedBusStopsNestedInput = {
+    create?: XOR<UserCreateWithoutPinnedBusStopsInput, UserUncheckedCreateWithoutPinnedBusStopsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPinnedBusStopsInput
+    upsert?: UserUpsertWithoutPinnedBusStopsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutPinnedBusStopsInput, UserUpdateWithoutPinnedBusStopsInput>, UserUncheckedUpdateWithoutPinnedBusStopsInput>
+  }
+
   export type UserCreateNestedOneWithoutReceiptsInput = {
     create?: XOR<UserCreateWithoutReceiptsInput, UserUncheckedCreateWithoutReceiptsInput>
     connectOrCreate?: UserCreateOrConnectWithoutReceiptsInput
@@ -30920,10 +33869,6 @@ export namespace Prisma {
     create?: XOR<ReceiptImageCreateWithoutReceiptInput, ReceiptImageUncheckedCreateWithoutReceiptInput>
     connectOrCreate?: ReceiptImageCreateOrConnectWithoutReceiptInput
     connect?: ReceiptImageWhereUniqueInput
-  }
-
-  export type NullableDateTimeFieldUpdateOperationsInput = {
-    set?: Date | string | null
   }
 
   export type FloatFieldUpdateOperationsInput = {
@@ -32006,14 +34951,6 @@ export namespace Prisma {
     set?: $Enums.PadelFormat
   }
 
-  export type IntFieldUpdateOperationsInput = {
-    set?: number
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
-  }
-
   export type PadelGameUpdatecourtNamesInput = {
     set?: string[]
     push?: string | string[]
@@ -32336,17 +35273,6 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
-  export type NestedFloatFilter<$PrismaModel = never> = {
-    equals?: number | FloatFieldRefInput<$PrismaModel>
-    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    lt?: number | FloatFieldRefInput<$PrismaModel>
-    lte?: number | FloatFieldRefInput<$PrismaModel>
-    gt?: number | FloatFieldRefInput<$PrismaModel>
-    gte?: number | FloatFieldRefInput<$PrismaModel>
-    not?: NestedFloatFilter<$PrismaModel> | number
-  }
-
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -32359,6 +35285,33 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
   }
 
   export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
@@ -32476,22 +35429,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumPadelFormatFilter<$PrismaModel>
     _max?: NestedEnumPadelFormatFilter<$PrismaModel>
-  }
-
-  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -32753,6 +35690,58 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type WatchCreateWithoutUserInput = {
+    id?: string
+    tokenHash: string
+    code?: string | null
+    codeExpiresAt?: Date | string | null
+    linkedAt?: Date | string | null
+    lastSeenAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchUncheckedCreateWithoutUserInput = {
+    id?: string
+    tokenHash: string
+    code?: string | null
+    codeExpiresAt?: Date | string | null
+    linkedAt?: Date | string | null
+    lastSeenAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchCreateOrConnectWithoutUserInput = {
+    where: WatchWhereUniqueInput
+    create: XOR<WatchCreateWithoutUserInput, WatchUncheckedCreateWithoutUserInput>
+  }
+
+  export type WatchCreateManyUserInputEnvelope = {
+    data: WatchCreateManyUserInput | WatchCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PinnedBusStopCreateWithoutUserInput = {
+    stopId: string
+    name: string
+    position: number
+  }
+
+  export type PinnedBusStopUncheckedCreateWithoutUserInput = {
+    stopId: string
+    name: string
+    position: number
+  }
+
+  export type PinnedBusStopCreateOrConnectWithoutUserInput = {
+    where: PinnedBusStopWhereUniqueInput
+    create: XOR<PinnedBusStopCreateWithoutUserInput, PinnedBusStopUncheckedCreateWithoutUserInput>
+  }
+
+  export type PinnedBusStopCreateManyUserInputEnvelope = {
+    data: PinnedBusStopCreateManyUserInput | PinnedBusStopCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ReceiptUpsertWithWhereUniqueWithoutCreatedByInput = {
     where: ReceiptWhereUniqueInput
     update: XOR<ReceiptUpdateWithoutCreatedByInput, ReceiptUncheckedUpdateWithoutCreatedByInput>
@@ -32984,6 +35973,230 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"PadelPlayerLink"> | Date | string
   }
 
+  export type WatchUpsertWithWhereUniqueWithoutUserInput = {
+    where: WatchWhereUniqueInput
+    update: XOR<WatchUpdateWithoutUserInput, WatchUncheckedUpdateWithoutUserInput>
+    create: XOR<WatchCreateWithoutUserInput, WatchUncheckedCreateWithoutUserInput>
+  }
+
+  export type WatchUpdateWithWhereUniqueWithoutUserInput = {
+    where: WatchWhereUniqueInput
+    data: XOR<WatchUpdateWithoutUserInput, WatchUncheckedUpdateWithoutUserInput>
+  }
+
+  export type WatchUpdateManyWithWhereWithoutUserInput = {
+    where: WatchScalarWhereInput
+    data: XOR<WatchUpdateManyMutationInput, WatchUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type WatchScalarWhereInput = {
+    AND?: WatchScalarWhereInput | WatchScalarWhereInput[]
+    OR?: WatchScalarWhereInput[]
+    NOT?: WatchScalarWhereInput | WatchScalarWhereInput[]
+    id?: StringFilter<"Watch"> | string
+    tokenHash?: StringFilter<"Watch"> | string
+    code?: StringNullableFilter<"Watch"> | string | null
+    codeExpiresAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    userId?: StringNullableFilter<"Watch"> | string | null
+    linkedAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    lastSeenAt?: DateTimeNullableFilter<"Watch"> | Date | string | null
+    createdAt?: DateTimeFilter<"Watch"> | Date | string
+  }
+
+  export type PinnedBusStopUpsertWithWhereUniqueWithoutUserInput = {
+    where: PinnedBusStopWhereUniqueInput
+    update: XOR<PinnedBusStopUpdateWithoutUserInput, PinnedBusStopUncheckedUpdateWithoutUserInput>
+    create: XOR<PinnedBusStopCreateWithoutUserInput, PinnedBusStopUncheckedCreateWithoutUserInput>
+  }
+
+  export type PinnedBusStopUpdateWithWhereUniqueWithoutUserInput = {
+    where: PinnedBusStopWhereUniqueInput
+    data: XOR<PinnedBusStopUpdateWithoutUserInput, PinnedBusStopUncheckedUpdateWithoutUserInput>
+  }
+
+  export type PinnedBusStopUpdateManyWithWhereWithoutUserInput = {
+    where: PinnedBusStopScalarWhereInput
+    data: XOR<PinnedBusStopUpdateManyMutationInput, PinnedBusStopUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type PinnedBusStopScalarWhereInput = {
+    AND?: PinnedBusStopScalarWhereInput | PinnedBusStopScalarWhereInput[]
+    OR?: PinnedBusStopScalarWhereInput[]
+    NOT?: PinnedBusStopScalarWhereInput | PinnedBusStopScalarWhereInput[]
+    userId?: StringFilter<"PinnedBusStop"> | string
+    stopId?: StringFilter<"PinnedBusStop"> | string
+    name?: StringFilter<"PinnedBusStop"> | string
+    position?: IntFilter<"PinnedBusStop"> | number
+  }
+
+  export type UserCreateWithoutWatchesInput = {
+    id: string
+    email: string
+    createdAt?: Date | string
+    avatarUrl?: string | null
+    admin?: boolean
+    receipts?: ReceiptCreateNestedManyWithoutCreatedByInput
+    payments?: SmartReceiptPaymentCreateNestedManyWithoutUserInput
+    smartReceipts?: SmartReceiptCreateNestedManyWithoutUsersInput
+    createdInviteLinks?: SmartReceiptInviteLinkCreateNestedManyWithoutCreatedByInput
+    padelGames?: PadelGameCreateNestedManyWithoutCreatedByInput
+    padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
+    padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
+    padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutWatchesInput = {
+    id: string
+    email: string
+    createdAt?: Date | string
+    avatarUrl?: string | null
+    admin?: boolean
+    receipts?: ReceiptUncheckedCreateNestedManyWithoutCreatedByInput
+    payments?: SmartReceiptPaymentUncheckedCreateNestedManyWithoutUserInput
+    smartReceipts?: SmartReceiptUncheckedCreateNestedManyWithoutUsersInput
+    createdInviteLinks?: SmartReceiptInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+    padelGames?: PadelGameUncheckedCreateNestedManyWithoutCreatedByInput
+    padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
+    padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
+    padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutWatchesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutWatchesInput, UserUncheckedCreateWithoutWatchesInput>
+  }
+
+  export type UserUpsertWithoutWatchesInput = {
+    update: XOR<UserUpdateWithoutWatchesInput, UserUncheckedUpdateWithoutWatchesInput>
+    create: XOR<UserCreateWithoutWatchesInput, UserUncheckedCreateWithoutWatchesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutWatchesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutWatchesInput, UserUncheckedUpdateWithoutWatchesInput>
+  }
+
+  export type UserUpdateWithoutWatchesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    receipts?: ReceiptUpdateManyWithoutCreatedByNestedInput
+    payments?: SmartReceiptPaymentUpdateManyWithoutUserNestedInput
+    smartReceipts?: SmartReceiptUpdateManyWithoutUsersNestedInput
+    createdInviteLinks?: SmartReceiptInviteLinkUpdateManyWithoutCreatedByNestedInput
+    padelGames?: PadelGameUpdateManyWithoutCreatedByNestedInput
+    padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
+    padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
+    padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutWatchesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    receipts?: ReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
+    payments?: SmartReceiptPaymentUncheckedUpdateManyWithoutUserNestedInput
+    smartReceipts?: SmartReceiptUncheckedUpdateManyWithoutUsersNestedInput
+    createdInviteLinks?: SmartReceiptInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+    padelGames?: PadelGameUncheckedUpdateManyWithoutCreatedByNestedInput
+    padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
+    padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
+    padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutPinnedBusStopsInput = {
+    id: string
+    email: string
+    createdAt?: Date | string
+    avatarUrl?: string | null
+    admin?: boolean
+    receipts?: ReceiptCreateNestedManyWithoutCreatedByInput
+    payments?: SmartReceiptPaymentCreateNestedManyWithoutUserInput
+    smartReceipts?: SmartReceiptCreateNestedManyWithoutUsersInput
+    createdInviteLinks?: SmartReceiptInviteLinkCreateNestedManyWithoutCreatedByInput
+    padelGames?: PadelGameCreateNestedManyWithoutCreatedByInput
+    padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
+    padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
+    padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutPinnedBusStopsInput = {
+    id: string
+    email: string
+    createdAt?: Date | string
+    avatarUrl?: string | null
+    admin?: boolean
+    receipts?: ReceiptUncheckedCreateNestedManyWithoutCreatedByInput
+    payments?: SmartReceiptPaymentUncheckedCreateNestedManyWithoutUserInput
+    smartReceipts?: SmartReceiptUncheckedCreateNestedManyWithoutUsersInput
+    createdInviteLinks?: SmartReceiptInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+    padelGames?: PadelGameUncheckedCreateNestedManyWithoutCreatedByInput
+    padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
+    padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
+    padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutPinnedBusStopsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutPinnedBusStopsInput, UserUncheckedCreateWithoutPinnedBusStopsInput>
+  }
+
+  export type UserUpsertWithoutPinnedBusStopsInput = {
+    update: XOR<UserUpdateWithoutPinnedBusStopsInput, UserUncheckedUpdateWithoutPinnedBusStopsInput>
+    create: XOR<UserCreateWithoutPinnedBusStopsInput, UserUncheckedCreateWithoutPinnedBusStopsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutPinnedBusStopsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutPinnedBusStopsInput, UserUncheckedUpdateWithoutPinnedBusStopsInput>
+  }
+
+  export type UserUpdateWithoutPinnedBusStopsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    receipts?: ReceiptUpdateManyWithoutCreatedByNestedInput
+    payments?: SmartReceiptPaymentUpdateManyWithoutUserNestedInput
+    smartReceipts?: SmartReceiptUpdateManyWithoutUsersNestedInput
+    createdInviteLinks?: SmartReceiptInviteLinkUpdateManyWithoutCreatedByNestedInput
+    padelGames?: PadelGameUpdateManyWithoutCreatedByNestedInput
+    padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
+    padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
+    padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutPinnedBusStopsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    receipts?: ReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
+    payments?: SmartReceiptPaymentUncheckedUpdateManyWithoutUserNestedInput
+    smartReceipts?: SmartReceiptUncheckedUpdateManyWithoutUsersNestedInput
+    createdInviteLinks?: SmartReceiptInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+    padelGames?: PadelGameUncheckedUpdateManyWithoutCreatedByNestedInput
+    padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
+    padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
+    padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+  }
+
   export type UserCreateWithoutReceiptsInput = {
     id: string
     email: string
@@ -32997,6 +36210,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutReceiptsInput = {
@@ -33012,6 +36227,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutReceiptsInput = {
@@ -33138,6 +36355,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutReceiptsInput = {
@@ -33153,6 +36372,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type ReceiptItemGroupUpsertWithWhereUniqueWithoutReceiptInput = {
@@ -34129,6 +37350,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSmartReceiptsInput = {
@@ -34144,6 +37367,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSmartReceiptsInput = {
@@ -34409,6 +37634,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPaymentsInput = {
@@ -34424,6 +37651,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPaymentsInput = {
@@ -34513,6 +37742,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPaymentsInput = {
@@ -34528,6 +37759,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type SmartReceiptUpsertWithoutPaymentsInput = {
@@ -34822,6 +38055,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutCreatedInviteLinksInput = {
@@ -34837,6 +38072,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutCreatedInviteLinksInput = {
@@ -34907,6 +38144,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCreatedInviteLinksInput = {
@@ -34922,6 +38161,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutPadelSpacesInput = {
@@ -34937,6 +38178,8 @@ export namespace Prisma {
     padelGames?: PadelGameCreateNestedManyWithoutCreatedByInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPadelSpacesInput = {
@@ -34952,6 +38195,8 @@ export namespace Prisma {
     padelGames?: PadelGameUncheckedCreateNestedManyWithoutCreatedByInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPadelSpacesInput = {
@@ -35071,6 +38316,8 @@ export namespace Prisma {
     padelGames?: PadelGameUpdateManyWithoutCreatedByNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPadelSpacesInput = {
@@ -35086,6 +38333,8 @@ export namespace Prisma {
     padelGames?: PadelGameUncheckedUpdateManyWithoutCreatedByNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type PadelSpaceHostUpsertWithWhereUniqueWithoutSpaceInput = {
@@ -35176,6 +38425,8 @@ export namespace Prisma {
     padelGames?: PadelGameCreateNestedManyWithoutCreatedByInput
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPadelHostingInput = {
@@ -35191,6 +38442,8 @@ export namespace Prisma {
     padelGames?: PadelGameUncheckedCreateNestedManyWithoutCreatedByInput
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPadelHostingInput = {
@@ -35255,6 +38508,8 @@ export namespace Prisma {
     padelGames?: PadelGameUpdateManyWithoutCreatedByNestedInput
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPadelHostingInput = {
@@ -35270,6 +38525,8 @@ export namespace Prisma {
     padelGames?: PadelGameUncheckedUpdateManyWithoutCreatedByNestedInput
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type PadelSpaceCreateWithoutLinksInput = {
@@ -35312,6 +38569,8 @@ export namespace Prisma {
     padelGames?: PadelGameCreateNestedManyWithoutCreatedByInput
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPadelPlayerLinksInput = {
@@ -35327,6 +38586,8 @@ export namespace Prisma {
     padelGames?: PadelGameUncheckedCreateNestedManyWithoutCreatedByInput
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPadelPlayerLinksInput = {
@@ -35391,6 +38652,8 @@ export namespace Prisma {
     padelGames?: PadelGameUpdateManyWithoutCreatedByNestedInput
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPadelPlayerLinksInput = {
@@ -35406,6 +38669,8 @@ export namespace Prisma {
     padelGames?: PadelGameUncheckedUpdateManyWithoutCreatedByNestedInput
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type PadelSpaceCreateWithoutGamesInput = {
@@ -35448,6 +38713,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkCreateNestedManyWithoutUserInput
+    watches?: WatchCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPadelGamesInput = {
@@ -35463,6 +38730,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedCreateNestedManyWithoutOwnerInput
     padelHosting?: PadelSpaceHostUncheckedCreateNestedManyWithoutUserInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedCreateNestedManyWithoutUserInput
+    watches?: WatchUncheckedCreateNestedManyWithoutUserInput
+    pinnedBusStops?: PinnedBusStopUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPadelGamesInput = {
@@ -35577,6 +38846,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPadelGamesInput = {
@@ -35592,6 +38863,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type PadelPlayerUpsertWithWhereUniqueWithoutGameInput = {
@@ -35993,6 +39266,22 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type WatchCreateManyUserInput = {
+    id?: string
+    tokenHash: string
+    code?: string | null
+    codeExpiresAt?: Date | string | null
+    linkedAt?: Date | string | null
+    lastSeenAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type PinnedBusStopCreateManyUserInput = {
+    stopId: string
+    name: string
+    position: number
+  }
+
   export type ReceiptUpdateWithoutCreatedByInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -36231,6 +39520,54 @@ export namespace Prisma {
     spaceId?: StringFieldUpdateOperationsInput | string
     key?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    codeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    linkedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSeenAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    codeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    linkedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSeenAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    codeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    linkedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSeenAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PinnedBusStopUpdateWithoutUserInput = {
+    stopId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type PinnedBusStopUncheckedUpdateWithoutUserInput = {
+    stopId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type PinnedBusStopUncheckedUpdateManyWithoutUserInput = {
+    stopId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
   }
 
   export type ReceiptItemGroupCreateManyReceiptInput = {
@@ -36626,6 +39963,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUpdateManyWithoutUserNestedInput
+    watches?: WatchUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSmartReceiptsInput = {
@@ -36641,6 +39980,8 @@ export namespace Prisma {
     padelSpaces?: PadelSpaceUncheckedUpdateManyWithoutOwnerNestedInput
     padelHosting?: PadelSpaceHostUncheckedUpdateManyWithoutUserNestedInput
     padelPlayerLinks?: PadelPlayerLinkUncheckedUpdateManyWithoutUserNestedInput
+    watches?: WatchUncheckedUpdateManyWithoutUserNestedInput
+    pinnedBusStops?: PinnedBusStopUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutSmartReceiptsInput = {

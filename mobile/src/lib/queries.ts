@@ -23,6 +23,7 @@ import type {
   AllowedPaymentEditor,
   GuestNameValidity,
   InviteLinkExpiration,
+  LinkedWatch,
   PadelFormat,
   PadelGame,
   PadelMatchRating,
@@ -44,6 +45,7 @@ export const queryKeys = {
   smartReceipt: (smartReceiptId: string) =>
     ["smart-receipt", smartReceiptId] as const,
   smartReceipts: ["smart-receipts"] as const,
+  watches: ["watches"] as const,
   padelSpaces: ["padel-spaces"] as const,
   padelSpace: (spaceId: string) => ["padel-space", spaceId] as const,
   /** Without a space, every space's games */
@@ -65,6 +67,14 @@ export const queryKeys = {
 };
 
 // Queries
+
+/** The Garmin watches linked to the user */
+export const useWatches = ({ enabled = true } = {}) =>
+  useQuery({
+    queryKey: queryKeys.watches,
+    queryFn: () => api<LinkedWatch[]>("/api/mobile/watch"),
+    enabled,
+  });
 
 export const useReceipts = () =>
   useQuery({
@@ -458,6 +468,39 @@ export const usePadelSpace = (spaceId: string) =>
     queryKey: queryKeys.padelSpace(spaceId),
     queryFn: () => api<PadelSpaceDetails>(spacePath(spaceId)),
   });
+
+function useWatchMutation(
+  mutationFn: (value: string) => Promise<LinkedWatch[]>,
+  successMessage: string,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (watches) => {
+      queryClient.setQueryData(queryKeys.watches, watches);
+      toast.success(successMessage);
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
+
+/** Links the watch showing the given code */
+export const useLinkWatch = () =>
+  useWatchMutation(
+    (code) =>
+      api<LinkedWatch[]>("/api/mobile/watch", {
+        method: "POST",
+        body: { code },
+      }),
+    "Watch linked",
+  );
+
+export const useUnlinkWatch = () =>
+  useWatchMutation(
+    (watchId) =>
+      api<LinkedWatch[]>(`/api/mobile/watch/${watchId}`, { method: "DELETE" }),
+    "Watch unlinked",
+  );
 
 export function useCreatePadelSpace() {
   const queryClient = useQueryClient();

@@ -11,13 +11,14 @@ import {
   Trash2,
 } from "lucide-react-native";
 import { useMemo } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
 import { LineBadge } from "@/components/bus/shared";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
+import { requestBusAlerts } from "@/lib/bus-alerts";
 import {
   getWalkSpeed,
   removePlaceShortcut,
@@ -39,6 +40,22 @@ const SAVED_ICONS = {
   work: Briefcase,
   star: Star,
 };
+
+async function setNotifications(isOn: boolean) {
+  void Haptics.selectionAsync();
+  setAlertPreference("asNotifications", isOn);
+  if (!isOn || (await requestBusAlerts())) return;
+  // iOS only asks the first time
+  setAlertPreference("asNotifications", false);
+  Alert.alert(
+    "Notifications are off",
+    "Allow notifications for Bragster in Settings, then turn this on again.",
+    [
+      { text: "Cancel", style: "cancel" },
+      { text: "Open Settings", onPress: () => void Linking.openSettings() },
+    ],
+  );
+}
 
 export default function BusSettingsScreen() {
   const { savedPlaces, walkSpeedMode, learnedWalkSpeed, walkSamples, alerts } =
@@ -261,6 +278,20 @@ export default function BusSettingsScreen() {
                 void Haptics.selectionAsync();
                 setAlertPreference("leaveStopoverSoon", val);
               }}
+            />
+          </View>
+          <View className="h-px bg-border" />
+          <View className="flex-row items-center gap-4 py-3">
+            <View className="min-w-0 flex-1">
+              <Text className="text-sm font-medium">Alerts on your watch</Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">
+                Sends alerts as notifications, so a Garmin buzzes too. Turned
+                off, they only show in the Live Activity
+              </Text>
+            </View>
+            <Switch
+              value={alerts.asNotifications}
+              onValueChange={(val) => void setNotifications(val)}
             />
           </View>
         </View>

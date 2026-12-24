@@ -128,6 +128,24 @@ exports.Prisma.UserScalarFieldEnum = {
   admin: 'admin'
 };
 
+exports.Prisma.WatchScalarFieldEnum = {
+  id: 'id',
+  tokenHash: 'tokenHash',
+  code: 'code',
+  codeExpiresAt: 'codeExpiresAt',
+  userId: 'userId',
+  linkedAt: 'linkedAt',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.PinnedBusStopScalarFieldEnum = {
+  userId: 'userId',
+  stopId: 'stopId',
+  name: 'name',
+  position: 'position'
+};
+
 exports.Prisma.ReceiptScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -357,6 +375,8 @@ exports.PadelFormat = exports.$Enums.PadelFormat = {
 
 exports.Prisma.ModelName = {
   User: 'User',
+  Watch: 'Watch',
+  PinnedBusStop: 'PinnedBusStop',
   Receipt: 'Receipt',
   ReceiptImage: 'ReceiptImage',
   ReceiptItemGroup: 'ReceiptItemGroup',

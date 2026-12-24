@@ -127,6 +127,8 @@ interface BusLiveActivityNativeModule {
     latitude: number,
     longitude: number,
   ): Promise<FoundPlace[]>;
+  requestAlertPermissionAsync(): Promise<boolean>;
+  sendAlertAsync(title: string, body: string): Promise<boolean>;
   isJourneyActive(id: string): boolean;
   showJourneyAsync(id: string, stateJson: string): Promise<void>;
   updateJourneyAsync(
@@ -236,6 +238,14 @@ export const BusLiveActivity = native && {
   /** Places called something like `query`, near the coordinates */
   searchPlaces: (query: string, latitude: number, longitude: number) =>
     native.searchPlacesAsync(query, latitude, longitude),
+  /** Asks to send notifications, the first time. Resolves with whether it may. */
+  requestAlertPermission: () => native.requestAlertPermissionAsync(),
+  /**
+   * Sends an alert as a normal notification, which iOS also passes on to a
+   * Garmin. Resolves with whether it was sent.
+   */
+  sendAlert: (alert: JourneyAlert) =>
+    native.sendAlertAsync(alert.title, alert.body),
   isJourneyActive: (id: string) => native.isJourneyActive(id),
   /** Shows the trip, in place of any other */
   showJourney: (id: string, state: JourneyLiveActivityState) =>

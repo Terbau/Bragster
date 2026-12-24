@@ -1,2 +1,5 @@
 # Only the Expo app at the repo root, not src/app/api/mobile
 /mobile
+
+# The Garmin watch app
+/garmin

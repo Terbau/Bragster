@@ -9,6 +9,7 @@ import {
   type BusLiveActivityState,
   type JourneyAlert,
 } from "../../modules/bus-live-activity";
+import { requestBusAlerts, sendBusAlert } from "./bus-alerts";
 import {
   type BusProgress,
   type BusStop,
@@ -262,6 +263,7 @@ async function doRefresh() {
     const isDone =
       activeProgress.status === "departed" ||
       activeProgress.status === "cancelled";
+    const isNotified = alert !== null && (await sendBusAlert(alert));
     let isShowing = state.isShowing;
     if (BusLiveActivity) {
       if (isDone) {
@@ -277,7 +279,7 @@ async function doRefresh() {
         isShowing = await BusLiveActivity.update(
           bus,
           activityState,
-          alert,
+          isNotified ? null : alert,
         ).catch(() => false);
       }
     }
@@ -346,6 +348,7 @@ export async function trackBus(stop: BusStop, departure: Departure) {
     const permission =
       await BusLiveActivity.requestBackgroundPermission().catch(() => null);
     setState({ backgroundPermission: permission });
+    void requestBusAlerts();
   }
   return showBusOnLockScreen();
 }

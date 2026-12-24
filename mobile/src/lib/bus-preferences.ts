@@ -31,6 +31,8 @@ export interface BusAlertPreferences {
   alightSoon: boolean;
   /** Buzz & notify 2 min before it's time to leave a stopover */
   leaveStopoverSoon: boolean;
+  /** Send alerts as notifications, which a Garmin watch gets too */
+  asNotifications: boolean;
 }
 
 export interface CompletedJourney {
@@ -61,6 +63,7 @@ const DEFAULT_STATE: BusPreferencesState = {
   alerts: {
     alightSoon: true,
     leaveStopoverSoon: true,
+    asNotifications: true,
   },
   history: [],
 };
@@ -116,6 +119,7 @@ export async function loadBusPreferences() {
       alerts: {
         alightSoon: parsedSettings.alerts?.alightSoon ?? true,
         leaveStopoverSoon: parsedSettings.alerts?.leaveStopoverSoon ?? true,
+        asNotifications: parsedSettings.alerts?.asNotifications ?? true,
       },
       history: historyRaw ? (JSON.parse(historyRaw) as CompletedJourney[]) : [],
     });

@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
+import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { ExternalLink, LogOut, UserRound } from "lucide-react-native";
+import { ExternalLink, LogOut, UserRound, Watch } from "lucide-react-native";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -78,6 +79,13 @@ export default function ProfileScreen() {
       {themeSection}
 
       <View className="gap-3">
+        <Button
+          variant="outline"
+          icon={Watch}
+          onPress={() => router.push("/watch")}
+        >
+          Garmin watch
+        </Button>
         <Button
           variant="outline"
           icon={ExternalLink}

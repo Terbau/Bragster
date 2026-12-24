@@ -2,6 +2,7 @@ import ActivityKit
 import ExpoModulesCore
 import Foundation
 import MapKit
+import UserNotifications
 
 /// Starts, updates and ends the Live Activity with a bus on its way to a stop.
 /// The widget extension in targets/padel-live-activity draws it. Only one bus
@@ -179,6 +180,44 @@ public class BusLiveActivityModule: Module {
       }
     }.runOnQueue(.main)
 
+    /// Asks to send notifications, the first time. Resolves with whether it's
+    /// allowed.
+    AsyncFunction("requestAlertPermissionAsync") { () async -> Bool in
+      let center = UNUserNotificationCenter.current()
+      return (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    /// Sends an alert as a normal notification, in place of the last one.
+    /// Unlike a Live Activity's alert, iOS passes it on to other watches than
+    /// Apple's, like a Garmin. Resolves with whether it was sent, which it
+    /// isn't without permission.
+    AsyncFunction("sendAlertAsync") { (title: String, body: String) async -> Bool in
+      let center = UNUserNotificationCenter.current()
+      let settings = await center.notificationSettings()
+      guard settings.authorizationStatus == .authorized else { return false }
+      let content = UNMutableNotificationContent()
+      content.title = title
+      content.body = body
+      content.sound = .default
+      content.threadIdentifier = Self.alertPrefix
+      // Changing the last one instead may not buzz on a watch, so it's removed
+      let earlier = await center.deliveredNotifications()
+        .map { $0.request.identifier }
+        .filter { $0.hasPrefix(Self.alertPrefix) }
+      center.removeDeliveredNotifications(withIdentifiers: earlier)
+      let request = UNNotificationRequest(
+        identifier: "\(Self.alertPrefix).\(UUID().uuidString)",
+        content: content,
+        trigger: nil
+      )
+      do {
+        try await center.add(request)
+        return true
+      } catch {
+        return false
+      }
+    }
+
     /// Whether the trip is showing. It's gone once it has been swiped away.
     Function("isJourneyActive") { (id: String) -> Bool in
       guard #available(iOS 16.2, *) else { return false }
@@ -262,6 +301,9 @@ public class BusLiveActivityModule: Module {
       }
     }
   }
+
+  /// What the identifiers of the bus alerts' notifications start with
+  private static let alertPrefix = "bragster.bus-alert"
 
   /// Shown as out of date a few minutes after the bus should have come, if
   /// the app hasn't been opened since

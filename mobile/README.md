@@ -32,6 +32,17 @@ instant. No Auth0 configuration changes are needed.
 To point the app at another deployment, copy `.env.example` to `.env.local` and set
 `EXPO_PUBLIC_API_URL`.
 
+## Garmin watch
+
+The watch app is in [`garmin/`](../garmin/README.md). Link the watch under
+**Profile → Garmin watch**, which also starts sending your pinned stops to the website
+for it.
+
+Bus and trip alerts are sent as normal notifications when the phone is locked or in
+another app, since a Garmin doesn't get a Live Activity's alerts. Turn it off under
+**Bus settings → Alerts on your watch**. The watch also has to show notifications from
+Bragster, which is set in the Garmin Connect app and in the iPhone's settings.
+
 ## Requirements
 
 - macOS with **Xcode 16.1 or newer** (Expo SDK 54 is the newest SDK that builds with

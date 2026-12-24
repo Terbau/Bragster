@@ -9,6 +9,7 @@ import {
   type JourneyAction,
   type JourneyLiveActivityState,
 } from "../../modules/bus-live-activity";
+import { requestBusAlerts, sendBusAlert } from "./bus-alerts";
 import {
   addJourneyHistory,
   getAlertPreferences,
@@ -742,11 +743,15 @@ async function updateStep() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     }
   }
+  const isNotified =
+    alert !== null && journey.arrivedAt === null
+      ? await sendBusAlert(alert)
+      : false;
   if (BusLiveActivity && state.isShowing && journey.arrivedAt === null) {
     const isShowing = await BusLiveActivity.updateJourney(
       journey.id,
       toActivityState(step, journey),
-      alert,
+      isNotified ? null : alert,
     ).catch(() => false);
     if (state.journey?.id === journey.id) setState({ isShowing });
   }
@@ -3035,6 +3040,7 @@ export async function startJourney(
   await tick();
   startTicking();
   await showJourneyOnLockScreen().catch(() => false);
+  void requestBusAlerts();
 }
 
 /** Starts a fresh copy of a previously completed journey */

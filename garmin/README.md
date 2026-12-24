@@ -1,0 +1,55 @@
+# Bragster for Garmin
+
+A Connect IQ app for the Forerunner 265, written in Monkey C.
+
+- **Next bus** – a glance with the next buses from the nearest pinned stop. Open
+  it to see all pinned stops. Green times are live, gray ones are the timetable.
+- **Padel** – shows the match you're in and keeps the score, and can record the
+  session as a padel activity with a lap for each match.
+
+| Button | While scoring |
+|---|---|
+| UP / tap the top half | A point to the team at the top (your opponents) |
+| DOWN / tap the bottom half | A point to the team at the bottom (yours) |
+| BACK | Takes back the last point. Without points: end the activity, or leave |
+| START | Saves the score when all points are played, otherwise opens the menu |
+
+Your team is at the bottom when your name is linked to your account in the
+padel space. Only the owner and hosts of the space can save scores.
+
+## How it talks to the website
+
+The watch goes through the phone to `src/app/api/watch/*` on the website. It
+signs in with a code: the watch shows it, and you enter it in the phone app
+under **Profile → Garmin watch**. That gives the watch a token which only works
+for those routes, and which stops working when you unlink the watch.
+
+Scores are kept on the watch until the website says what happened to them, so
+none are lost without a connection. A score that has already been entered on
+the phone is never replaced.
+
+Pinned stops are sent from the phone app once a watch is linked. Where you are
+isn't: the watch finds the nearest stop by itself.
+
+## Building
+
+1. Install the [Connect IQ SDK Manager](https://developer.garmin.com/connect-iq/sdk/),
+   sign in, and download the latest SDK and the Forerunner 265.
+2. Run `./build.sh`. The first time, it makes a signing key (not checked in).
+
+`./build.sh test` runs the unit tests in the simulator.
+
+To try it against a local website, change `BASE_URL` in `source/Api.mc` to
+`http://localhost:3000`, and turn off **Settings → Use Device HTTPS
+Requirements** in the simulator. A real watch only accepts HTTPS.
+
+## Installing on the watch
+
+Deploy the website and its database migration first, then either:
+
+- **USB:** connect the watch and copy `bin/bragster.prg` to `GARMIN/Apps`. macOS
+  can't open the watch by itself, so use an MTP app like OpenMTP, with Garmin
+  Express closed.
+- **Store:** run `./build.sh store` and upload `bin/bragster.iq` at
+  https://apps.garmin.com/developer as a beta app, which only you can see.
+  Install it from the Connect IQ app on the phone.

@@ -394,6 +394,14 @@ export interface PadelPlayerMonthStats extends PadelRecord {
   favouriteOpponent: PadelPlayerRelation | null;
 }
 
+/** A Garmin watch linked to the user */
+export interface LinkedWatch {
+  id: string;
+  linkedAt: string | null;
+  /** Null until the watch has used the link */
+  lastSeenAt: string | null;
+}
+
 export interface PadelPlayerProfile
   extends Omit<PadelPlayerSummary, "timeline"> {
   ratingRank: number;
