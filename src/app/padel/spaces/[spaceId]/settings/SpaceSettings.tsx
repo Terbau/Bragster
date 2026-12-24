@@ -20,7 +20,7 @@ import { SpaceNameDialog } from "@/app/padel/SpaceNameDialog";
 import { Avatar } from "@/components/Avatar/Avatar";
 import { ConfirmModal } from "@/components/ConfirmModal/ConfirmModal";
 import { Button } from "@/components/ui/button";
-import { Link2, LogOut, Pencil, Trash2, X } from "lucide-react";
+import { Link2, LogOut, Pencil, Trash2, UserRoundCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -79,6 +79,10 @@ export const SpaceSettings = ({
   const unlinked = space.players.filter(
     (name) => !linkedKeys.includes(padelPlayerKey(name)),
   );
+  // The name linked to the owner, who's the one linking names
+  const ownKey = space.links.find(
+    (link) => link.user.id === space.owner.id,
+  )?.key;
 
   const removeSpace = () =>
     startTransition(async () => {
@@ -229,6 +233,21 @@ export const SpaceSettings = ({
                   </optgroup>
                 )}
               </select>
+              {linkName && padelPlayerKey(linkName) !== ownKey && (
+                // The search leaves out your own account
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  disabled={isPending}
+                  onClick={() => {
+                    linkPlayer(space.owner);
+                    setLinkName("");
+                  }}
+                >
+                  <UserRoundCheck className="w-4 h-4 mr-1.5" />
+                  This is me
+                </Button>
+              )}
               {linkName && (
                 <UserPicker
                   disabled={isPending}

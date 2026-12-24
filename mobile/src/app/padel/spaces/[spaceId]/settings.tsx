@@ -1,5 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Link2, LogOut, Pencil, Trash2, X } from "lucide-react-native";
+import {
+  Link2,
+  LogOut,
+  Pencil,
+  Trash2,
+  UserRoundCheck,
+  X,
+} from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -62,6 +69,16 @@ function Settings({ space }: { space: PadelSpaceDetails }) {
   const unlinked = space.players.filter(
     (name) => !linkedKeys.includes(playerKey(name)),
   );
+  // The name linked to the owner, who's the one linking names
+  const ownKey = space.links.find(
+    (link) => link.user.id === space.owner.id,
+  )?.key;
+
+  const linkTo = (account: PadelSpaceUser) => {
+    if (!linkName) return;
+    linkPlayer.mutate({ name: linkName, user: account });
+    setLinkName(null);
+  };
 
   const confirmRemoveHost = (host: PadelSpaceUser) =>
     Alert.alert(
@@ -215,13 +232,20 @@ function Settings({ space }: { space: PadelSpaceDetails }) {
                 )}
               </View>
               {linkName ? (
-                <UserPicker
-                  disabled={isSaving}
-                  onPick={(picked) => {
-                    linkPlayer.mutate({ name: linkName, user: picked });
-                    setLinkName(null);
-                  }}
-                />
+                <>
+                  {/* The search leaves out your own account */}
+                  {playerKey(linkName) !== ownKey && (
+                    <Button
+                      variant="outline"
+                      icon={UserRoundCheck}
+                      disabled={isSaving}
+                      onPress={() => linkTo(space.owner)}
+                    >
+                      This is me
+                    </Button>
+                  )}
+                  <UserPicker disabled={isSaving} onPick={linkTo} />
+                </>
               ) : (
                 <Text className="text-xs text-muted-foreground">
                   Choose a player, then find their account.
