@@ -156,7 +156,7 @@ export default function TripScreen() {
       contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 20 }}
     >
       <View className="flex-row items-center gap-3">
-        <LineBadge line={bus.line} mode={bus.mode} size="lg" />
+        <LineBadge line={bus.line} look={bus.look} size="lg" />
         <View className="min-w-0 flex-1">
           <Text className="text-lg font-semibold" numberOfLines={1}>
             {bus.destination}
@@ -193,7 +193,7 @@ export default function TripScreen() {
       {isDepartedOrCancelled && alightAtPosition === null && nextDeparture && (
         <View className="gap-3 rounded-xl border border-border bg-card p-4">
           <View className="flex-row items-center gap-3">
-            <LineBadge line={nextDeparture.line} mode={nextDeparture.mode} />
+            <LineBadge line={nextDeparture.line} look={nextDeparture.look} />
             <View className="min-w-0 flex-1">
               <Text className="text-sm font-semibold" numberOfLines={1}>
                 Next line {nextDeparture.line} ·{" "}

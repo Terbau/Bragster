@@ -5,7 +5,7 @@ import Toybox.WatchUi;
 class MainMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Bragster"});
-        addItem(new WatchUi.MenuItem("Next bus", "From your pinned stops", :bus, null));
+        addItem(new WatchUi.MenuItem("Next bus", "Pinned and nearby", :bus, null));
         addItem(new WatchUi.MenuItem("Padel", "Keep the score", :padel, null));
     }
 }
@@ -17,8 +17,8 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as MenuItem) as Void {
         if (item.getId() == :bus) {
-            var view = new BusView();
-            WatchUi.pushView(view, new BusDelegate(view), WatchUi.SLIDE_LEFT);
+            var stops = new BusStops();
+            WatchUi.pushView(new BusView(stops), new BusDelegate(stops), WatchUi.SLIDE_LEFT);
         } else if (Recorder.isRecording()) {
             Nav.openPadel(false);
         } else {

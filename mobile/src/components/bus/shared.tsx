@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { formatClock, type ServiceSituation } from "@/lib/bus-utils";
 import { useColors } from "@/lib/color-scheme";
-import { transportColors, transportKind } from "@/lib/transport-colors";
+import { lookColors, type TransportLook } from "@/lib/transport-colors";
 import { cn } from "@/lib/utils";
 
 /** The current time, updated every `intervalMs` */
@@ -18,24 +18,19 @@ export function useNow(intervalMs: number) {
   return now;
 }
 
-/** The line number, in AtB's colour for its kind, like green for city buses */
+/** The line number, in AtB's or Ruter's colour for what kind of line it is */
 export function LineBadge({
   line,
-  mode,
-  submode,
+  look,
   size = "default",
 }: {
   line: string;
-  mode?: string;
-  /** Like "regionalBus", which is teal */
-  submode?: string | null;
+  /** Missing on what was saved before Ruter was added, which is all AtB's */
+  look?: TransportLook | null;
   size?: "default" | "lg";
 }) {
   const { isDark } = useColors();
-  const palette = transportColors(
-    transportKind(mode ?? "bus", submode),
-    isDark,
-  );
+  const palette = lookColors(look ?? "atb:city", isDark);
   return (
     <View
       className={cn(
@@ -54,7 +49,7 @@ export function LineBadge({
   );
 }
 
-/** Expandable banner for AtB / Entur service alerts (SIRI-SX) */
+/** Expandable banner for service alerts from Entur (SIRI-SX) */
 export function SituationsBanner({
   situations,
 }: {

@@ -8,6 +8,7 @@ import {
   type TripCall,
   type VehiclePosition,
 } from "./entur";
+import { legLook, type TransportLook } from "./transport-colors";
 import {
   type Coordinates,
   isTransit,
@@ -52,6 +53,8 @@ export interface JourneyStep {
   detail: string | null;
   /** The bus to take, like "3" */
   line: string | null;
+  /** The line's colours */
+  look?: TransportLook;
   /** What's counted down to, like when the bus comes */
   countdownTo: number | null;
   /** Like "Bus in" */
@@ -485,7 +488,7 @@ export function getStep(input: StepInput): JourneyStep {
   }
 
   if (isTransit(leg)) {
-    const base = { ...none, line: leg.line };
+    const base = { ...none, line: leg.line, look: legLook(leg) };
     if (input.isRiding) {
       const stopsLeft = bus?.progress.stopsAway ?? null;
       const baseArrive =
@@ -539,7 +542,9 @@ export function getStep(input: StepInput): JourneyStep {
           .filter(Boolean)
           .join(" · ") || null,
       countdownTo: bus?.progress.stop.expectedArrival.getTime() ?? leg.start,
-      countdownLabel: noLiveTracking ? "Scheduled in" : "Bus in",
+      countdownLabel: noLiveTracking
+        ? "Scheduled in"
+        : `${vehicleName(leg.mode)} in`,
       inSight: bus?.inSight ?? false,
       noLiveTracking,
       mayHaveLeft: noLiveTracking && now >= departsAt,
@@ -637,7 +642,7 @@ export function getStep(input: StepInput): JourneyStep {
     ...none,
     kind: "walk",
     headline,
-    detail: `${formatDistance(left)} to go${tightNote || (atStop > leaves + 30_000 ? " · the bus may leave first" : "")}${likelyNote}${history}`,
+    detail: `${formatDistance(left)} to go${tightNote || (atStop > leaves + 30_000 ? ` · the ${vehicleName(nextBus.mode).toLowerCase()} may leave first` : "")}${likelyNote}${history}`,
     countdownTo: atStop,
     countdownLabel: "At the stop in",
     secondaryCountdownTo: leaves,
@@ -689,6 +694,22 @@ function secondaryForBus(plan: TripPattern | null) {
     secondaryCountdownLabel: countdownLabel,
     noLiveTracking: !bus.realtime,
   };
+}
+
+/** What a line is run with, like "Tram" */
+export function vehicleName(mode: string) {
+  switch (mode) {
+    case "tram":
+      return "Tram";
+    case "metro":
+      return "Metro";
+    case "rail":
+      return "Train";
+    case "water":
+      return "Boat";
+    default:
+      return "Bus";
+  }
 }
 
 /** Like "Line 18 to Haugnessvingen" or "Walk to Studentersamfundet 2" */

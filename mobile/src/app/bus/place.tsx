@@ -44,7 +44,7 @@ import { Switch } from "@/components/ui/switch";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { savePlaceShortcut, useBusPreferences } from "@/lib/bus-preferences";
-import { TRONDHEIM } from "@/lib/bus-utils";
+import { getLastPlace } from "@/lib/last-place";
 import { useDebouncedValue } from "@/lib/hooks";
 import {
   addStopover,
@@ -313,7 +313,7 @@ export default function PlaceScreen() {
                   detail: isStopover
                     ? "Put a pin where you want to stop"
                     : "Put a pin where you’re going",
-                  ...(location ?? TRONDHEIM),
+                  ...(location ?? getLastPlace()),
                 }}
                 location={null}
                 onPress={() =>
@@ -321,7 +321,7 @@ export default function PlaceScreen() {
                     kind: "pin",
                     name: "Pin on the map",
                     detail: null,
-                    ...(location ?? TRONDHEIM),
+                    ...(location ?? getLastPlace()),
                   })
                 }
               />
@@ -543,7 +543,7 @@ function PickedPlace({
         query={addingDraftCategory.query}
         label={addingDraftCategory.label}
         draftContext={{
-          from: location ?? TRONDHEIM,
+          from: location ?? getLastPlace(),
           to: result,
           when: timingMode === "leaveAt" ? scheduleTime : Date.now(),
           preferTransit,

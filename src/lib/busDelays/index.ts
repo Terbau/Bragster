@@ -1,7 +1,7 @@
 import { BigQuery } from "@google-cloud/bigquery";
 
 /**
- * How late AtB buses really are, from Entur's history of real-time data in
+ * How late AtB's and Ruter's buses, trams and metro really are, from Entur's history of real-time data in
  * BigQuery. A weekly job sums it up per line, stop, kind of day and timetable
  * minute in a small table of our own, which the app looks things up in.
  *
@@ -47,7 +47,7 @@ WITH calls AS (
     MAX(IF(timeDeltaMinutes = 1, estimatedDepartureTime, NULL)) AS shown1
   FROM \`ent-data-sharing-ext-prd.realtime_siri_et.siri_et_estimated_times\`
   WHERE operatingDate >= DATE_SUB(CURRENT_DATE('Europe/Oslo'), INTERVAL @days DAY)
-    AND dataSource = 'ATB'
+    AND dataSource IN ('ATB', 'RUT')
   GROUP BY operatingDate, lineRef, quay, serviceJourneyId, sequenceNr
 ),
 timed AS (
@@ -89,7 +89,7 @@ HAVING n >= 5`;
 
 /**
  * Starts summing up the history again, into the table the app looks things
- * up in. Takes a couple of minutes; it's not waited for. Scans about 14 GB.
+ * up in. Takes a couple of minutes; it's not waited for. Scans about 45 GB.
  */
 export async function startRefresh() {
   const [job] = await getClient().createQueryJob({
@@ -98,7 +98,7 @@ export async function startRefresh() {
       AS ${AGGREGATE_SQL}`,
     params: { days: HISTORY_DAYS },
     // A runaway query is stopped rather than billed
-    maximumBytesBilled: String(40e9),
+    maximumBytesBilled: String(80e9),
   });
   return job.id;
 }
@@ -161,7 +161,7 @@ export async function getDelaySlots(
       lines: Array.from(new Set(pairs.map((pair) => pair.lineRef))),
       dayKind,
     },
-    maximumBytesBilled: String(500e6),
+    maximumBytesBilled: String(1e9),
   });
   const wanted = new Set(pairs.map((pair) => `${pair.lineRef}|${pair.quay}`));
   return (rows as Row[])

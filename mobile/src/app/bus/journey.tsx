@@ -20,8 +20,11 @@ import {
   Navigation,
   Plus,
   Share2,
+  Ship,
   Smartphone,
   Timer,
+  TrainFront,
+  TramFront,
   WifiOff,
   X,
   Zap,
@@ -114,7 +117,9 @@ import type {
   LegHistory,
   RouteOutlook,
 } from "@/lib/delay-history";
-import { legColors } from "@/lib/transport-colors";
+import { getLastPlace } from "@/lib/last-place";
+import { regionAt } from "@/lib/regions";
+import { legColors, lookOf } from "@/lib/transport-colors";
 import {
   isTransit,
   patternSignature,
@@ -538,7 +543,7 @@ function StepCard({
     <View className="gap-4 rounded-xl border border-border bg-card p-4">
       <View className="flex-row items-center gap-3">
         {step.line ? (
-          <LineBadge line={step.line} size="lg" />
+          <LineBadge line={step.line} look={step.look} size="lg" />
         ) : (
           <View className="h-9 w-9 items-center justify-center rounded-lg bg-muted">
             <Icon
@@ -691,7 +696,9 @@ function DifferentBusPicker({ label = "I’m on a different bus" }: { label?: st
             </View>
           ) : buses.length === 0 ? (
             <Text className="py-1 text-center text-xs text-muted-foreground">
-              No active buses reporting GPS nearby
+              {regionAt(getLastPlace()) === "ruter"
+                ? "Ruter doesn’t share where its buses are, so they can’t be found here"
+                : "No active buses reporting GPS nearby"}
             </Text>
           ) : (
             buses.map(({ vehicle, distance }) => {
@@ -706,7 +713,10 @@ function DifferentBusPicker({ label = "I’m on a different bus" }: { label?: st
                   onPress={() => void pick(vehicle)}
                   className="flex-row items-center gap-2.5 rounded-lg bg-card px-3 py-2 active:opacity-70"
                 >
-                  <LineBadge line={vehicle.line ?? "?"} />
+                  <LineBadge
+                    line={vehicle.line ?? "?"}
+                    look={lookOf({ id: vehicle.lineRef }, vehicle)}
+                  />
                   <View className="min-w-0 flex-1">
                     <Text className="text-sm font-medium" numberOfLines={1}>
                       Line {vehicle.line ?? "?"}
@@ -780,7 +790,19 @@ function SuggestionCard({
 }
 
 function legIcon(leg: TripLeg) {
-  if (isTransit(leg)) return Bus;
+  if (isTransit(leg)) {
+    switch (leg.mode) {
+      case "tram":
+      case "metro":
+        return TramFront;
+      case "rail":
+        return TrainFront;
+      case "water":
+        return Ship;
+      default:
+        return Bus;
+    }
+  }
   if (leg.rented) return leg.mode === "bicycle" ? Bike : Zap;
   return Footprints;
 }
@@ -796,8 +818,8 @@ const formatLate = (ms: number) => {
 };
 
 /**
- * One leg of the route, with when it starts, in AtB's colour for it: grey
- * for a walk, green for a city bus and so on
+ * One leg of the route, with when it starts, in AtB's or Ruter's colour for
+ * it: grey for a walk, green or red for a city bus and so on
  */
 function LegRow({
   leg,
@@ -1004,7 +1026,7 @@ function HistorySuggestionCard({
         </View>
       </View>
       <Text className="text-xs text-muted-foreground">
-        From AtB’s real times on the last {outlook.days}+ similar days. Today
+        From real times on the last {outlook.days}+ similar days. Today
         may be different: the live times above are still what’s followed.
       </Text>
       <View className="flex-row gap-2">

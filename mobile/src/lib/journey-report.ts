@@ -1,6 +1,7 @@
 import { formatClock } from "./bus-utils";
 import type { TripCall } from "./entur";
 import { describeLeg, getLiveTimes, placeName } from "./journey-logic";
+import { legLook, type TransportLook } from "./transport-colors";
 import { isTransit, type TripLeg, type TripPattern } from "./trip-planner";
 
 /**
@@ -20,6 +21,8 @@ export interface JourneyActivity {
   /** Like "Walked to Studentersamfundet 2" */
   text: string;
   line: string | null;
+  /** The line's colours, for a ride */
+  look?: TransportLook;
   start: number;
   end: number;
 }
@@ -161,7 +164,12 @@ export function describeActivity(
 ): Omit<JourneyActivity, "start" | "end"> {
   if (isTransit(leg)) {
     return isRiding
-      ? { kind: "ride", line: leg.line, text: describeLeg(leg) }
+      ? {
+          kind: "ride",
+          line: leg.line,
+          look: legLook(leg),
+          text: describeLeg(leg),
+        }
       : {
           kind: "wait",
           line: leg.line,

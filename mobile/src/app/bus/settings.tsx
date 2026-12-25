@@ -193,7 +193,7 @@ export default function BusSettingsScreen() {
                 key={`${item.line}|${item.quayId}|${item.hour}`}
                 className="flex-row items-center gap-3"
               >
-                <LineBadge line={item.line} />
+                <LineBadge line={item.line} look={item.look} />
                 <View className="min-w-0 flex-1">
                   <Text className="text-sm font-medium" numberOfLines={1}>
                     {item.stopName} · around{" "}

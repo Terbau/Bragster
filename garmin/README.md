@@ -3,7 +3,9 @@
 A Connect IQ app for the Forerunner 265, written in Monkey C.
 
 - **Next bus** – a glance with the next buses from the nearest pinned stop. Open
-  it to see all pinned stops. Green times are live, gray ones are the timetable.
+  it to see all pinned stops, the nearest first. START changes to the stops around
+  you that aren't pinned. Green times are live, gray ones are the timetable.
+  Lines are in AtB's or Ruter's own colours.
 - **Padel** – shows the match you're in and keeps the score, and can record the
   session as a padel activity with a lap for each match.
 
@@ -28,8 +30,12 @@ Scores are kept on the watch until the website says what happened to them, so
 none are lost without a connection. A score that has already been entered on
 the phone is never replaced.
 
-Pinned stops are sent from the phone app once a watch is linked. Where you are
-isn't: the watch finds the nearest stop by itself.
+Pinned stops are sent from the phone app once a watch is linked. The watch sorts
+them by itself. Where you are is only sent when you open the nearby stops, to find
+them, and isn't stored.
+
+Departures from nearby stops are fetched for the stop on the screen and the one
+after it, not for the whole list.
 
 ## Building
 

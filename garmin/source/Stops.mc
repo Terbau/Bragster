@@ -7,7 +7,7 @@ import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.Weather;
 
-//! The pinned stops and their departures, as the server sends them
+//! Stops and their departures, as the server sends them
 (:glance)
 module Stops {
     typedef StopList as Array<Dictionary>;
@@ -20,45 +20,71 @@ module Stops {
         return null;
     }
 
-    //! The nearest stop first. The others stay in the order they're pinned.
-    //! Where you are stays on the watch.
-    function nearestFirst(stops as StopList, location as Position.Location?) as StopList {
-        if (location == null || stops.size() < 2) {
+    //! Where a stop is, null when Entur doesn't know
+    function place(stop as Dictionary) as Position.Location? {
+        var lat = stop["lat"];
+        var lon = stop["lon"];
+        if (!(lat instanceof Float || lat instanceof Double) || !(lon instanceof Float || lon instanceof Double)) {
+            return null;
+        }
+        return new Position.Location({:latitude => lat, :longitude => lon, :format => :degrees});
+    }
+
+    //! Metres between two places. Flat is near enough within a city.
+    function metres(a as Position.Location, b as Position.Location) as Number {
+        var from = a.toDegrees();
+        var to = b.toDegrees();
+        var dy = to[0] - from[0];
+        var dx = (to[1] - from[1]) * Math.cos(Math.toRadians(from[0]));
+        return (Math.sqrt(dx * dx + dy * dy) * 111195).toNumber();
+    }
+
+    //! The nearest stop first. The ones that aren't known where are, are last.
+    function byDistance(stops as StopList, location as Position.Location?) as StopList {
+        if (location == null) {
             return stops;
         }
-        var here = location.toDegrees();
-        var nearest = -1;
-        var shortest = 0.0d;
+        var result = [] as StopList;
+        var distances = [] as Array<Number>;
         for (var i = 0; i < stops.size(); i++) {
-            var lat = stops[i]["lat"];
-            var lon = stops[i]["lon"];
-            if (!(lat instanceof Float || lat instanceof Double) || !(lon instanceof Float || lon instanceof Double)) {
-                continue;
+            var there = place(stops[i]);
+            var distance = there == null ? 0x7fffffff : metres(location, there);
+            // Stops as far away stay in the order they're pinned
+            var at = result.size();
+            while (at > 0 && distances[at - 1] > distance) {
+                at--;
             }
-            // Flat is near enough within a city
-            var dy = (lat as Double) - here[0];
-            var dx = ((lon as Double) - here[1]) * Math.cos(Math.toRadians(here[0]));
-            var distance = dx * dx + dy * dy;
-            if (nearest == -1 || distance < shortest) {
-                nearest = i;
-                shortest = distance;
-            }
-        }
-        if (nearest <= 0) {
-            return stops;
-        }
-        var result = [stops[nearest]] as StopList;
-        for (var i = 0; i < stops.size(); i++) {
-            if (i != nearest) {
-                result.add(stops[i]);
-            }
+            result = (result.slice(0, at) as StopList).add(stops[i]).addAll(result.slice(at, null)) as StopList;
+            distances = (distances.slice(0, at) as Array<Number>).add(distance).addAll(distances.slice(at, null)) as Array<Number>;
         }
         return result;
     }
 
-    //! About where you are, from the weather the phone last sent. It doesn't
-    //! turn on the GPS, so it's cheap enough for the glance.
+    const FIX_KEY = "fix";
+
+    //! Keeps where the GPS found you, for the glance and the next time
+    function saveFix(location as Position.Location) as Void {
+        var here = location.toDegrees();
+        var fix = [here[0].toFloat(), here[1].toFloat(), Time.now().value()];
+        Application.Storage.setValue(FIX_KEY, fix as Application.Storage.ValueType);
+    }
+
+    //! Where the GPS found you, if that was less than `seconds` ago
+    function lastFix(seconds as Number) as Position.Location? {
+        var fix = Application.Storage.getValue(FIX_KEY);
+        if (!(fix instanceof Array) || Time.now().value() - (fix[2] as Number) > seconds) {
+            return null;
+        }
+        return new Position.Location({:latitude => fix[0] as Float, :longitude => fix[1] as Float, :format => :degrees});
+    }
+
+    //! About where you are without turning on the GPS, so it's cheap enough
+    //! for the glance: a recent fix, or the weather the phone last sent
     function roughLocation() as Position.Location? {
+        var fix = lastFix(300);
+        if (fix != null) {
+            return fix;
+        }
         var weather = Weather.getCurrentConditions();
         return weather == null ? null : weather.observationLocationPosition;
     }
@@ -93,6 +119,11 @@ module Stops {
             (time.hour as Number).format("%02d"),
             time.min.format("%02d")
         ]);
+    }
+
+    //! A colour from the server, or another when it's missing
+    function color(value as Object?, other as Number) as Number {
+        return value instanceof Number ? value : other;
     }
 
     function text(value as Object?) as String {

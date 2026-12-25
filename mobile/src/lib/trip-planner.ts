@@ -12,22 +12,44 @@ import {
   type RawSituation,
   type ServiceSituation,
 } from "./bus-utils";
+import { type LineInfo, lookOf, type TransportLook } from "./transport-colors";
 
 const MOBILITY_URL = "https://api.entur.io/mobility/v2/graphql";
 
 /** Default walking pace, in m/s */
 export const WALK_SPEED = 1.3;
 
-/** Who rents out what in Trondheim. Their scooters are all electric. */
-const SCOOTER_NETWORKS = ["rydetrondheim", "voitrondheim"];
-const BIKE_NETWORKS = ["trondheimbysykkel", "rydetrondheim"];
+/**
+ * Who rents out what, in Trondheim and around Oslo. The ones that are too
+ * far away are never found, so they're all asked for everywhere. Their
+ * scooters are all electric.
+ */
+const SCOOTER_NETWORKS = [
+  "rydetrondheim",
+  "voitrondheim",
+  "rydeoslo",
+  "voioslo",
+  "boltoslo",
+  "rydebaerum",
+  "voibaerum",
+  "rydeasker",
+  "rydelillestrom",
+  "voilillestrom",
+  "boltlillestrom",
+  "rydelorenskog",
+];
 /** City bikes are only taken from racks with an electric one in them */
-const CITY_BIKE_NETWORK = "trondheimbysykkel";
-const NETWORK_NAMES: Record<string, string> = {
-  rydetrondheim: "Ryde",
-  voitrondheim: "Voi",
-  trondheimbysykkel: "Bysykkel",
-};
+const CITY_BIKE_NETWORKS = ["trondheimbysykkel", "oslobysykkel"];
+const BIKE_NETWORKS = [...CITY_BIKE_NETWORKS, "rydetrondheim"];
+
+/** Like "Ryde" for "rydeoslo" */
+function networkName(network: string) {
+  if (network.endsWith("bysykkel")) return "Bysykkel";
+  const brand = ["ryde", "voi", "bolt"].find((name) =>
+    network.startsWith(name),
+  );
+  return brand ? brand.charAt(0).toUpperCase() + brand.slice(1) : network;
+}
 
 export type { Coordinates } from "./bus-utils";
 
@@ -61,7 +83,9 @@ export interface TripLeg {
   line: string | null;
   /** For a bus: Entur's id of its line, like "ATB:Line:2_3" */
   lineRef?: string | null;
-  /** For a bus: like "localBus" or "regionalBus", for its colour */
+  /** Its colours. Not set on walks, or on routes saved before it was added. */
+  look?: TransportLook | null;
+  /** Only on routes saved before `look` was added */
   submode?: string | null;
   headsign: string | null;
   /** For a bus: its trip, see `Departure` in entur.ts */
@@ -163,7 +187,7 @@ query Trip(
         realtime
         fromPlace { ...place bikeRentalStation { id networks } rentalVehicle { network } }
         toPlace { ...place }
-        line { id publicCode transportSubmode }
+        line { id publicCode transportMode transportSubmode presentation { colour } }
         serviceJourney { id }
         fromEstimatedCall {
           stopPositionInPattern
@@ -222,11 +246,7 @@ interface TripData {
         realtime: boolean;
         fromPlace: PlaceData;
         toPlace: PlaceData;
-        line: {
-          id: string;
-          publicCode: string | null;
-          transportSubmode: string | null;
-        } | null;
+        line: (LineInfo & { id: string; publicCode: string | null }) | null;
         serviceJourney: { id: string } | null;
         fromEstimatedCall: {
           stopPositionInPattern: number;
@@ -352,7 +372,11 @@ async function fetchPatterns(
         null;
       if (rented) {
         if (!network || !networks?.includes(network)) isAllowed = false;
-        if (network === CITY_BIKE_NETWORK && leg.fromPlace.bikeRentalStation) {
+        if (
+          network &&
+          CITY_BIKE_NETWORKS.includes(network) &&
+          leg.fromPlace.bikeRentalStation
+        ) {
           cityBikeRacks.push(leg.fromPlace.bikeRentalStation.id);
         }
       }
@@ -365,7 +389,7 @@ async function fetchPatterns(
       return {
         mode: leg.mode,
         rented,
-        network: network ? (NETWORK_NAMES[network] ?? network) : null,
+        network: network ? networkName(network) : null,
         from: toPlace(leg.fromPlace, "Here"),
         to: toPlace(leg.toPlace, to.name),
         start: new Date(leg.expectedStartTime).getTime(),
@@ -374,7 +398,7 @@ async function fetchPatterns(
         distance: leg.distance,
         line: leg.line?.publicCode ?? null,
         lineRef: leg.line?.id ?? null,
-        submode: leg.line?.transportSubmode ?? null,
+        look: leg.line ? lookOf(leg.line, leg.fromPlace) : null,
         headsign: leg.fromEstimatedCall?.destinationDisplay?.frontText ?? null,
         journeyId: leg.serviceJourney?.id ?? null,
         date: leg.fromEstimatedCall?.date ?? null,

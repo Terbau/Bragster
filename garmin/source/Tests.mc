@@ -149,13 +149,69 @@ function sortsAndFormatsStops(logger as Test.Logger) as Boolean {
         ]}
     ] as Stops.StopList;
     var here = new Position.Location({:latitude => 63.431, :longitude => 10.392, :format => :degrees});
-    var sorted = Stops.nearestFirst(stops, here);
+    var sorted = Stops.byDistance(stops, here);
     Test.assertEqual(sorted[0]["name"], "Near");
     Test.assertEqual(sorted[1]["name"], "Far");
-    Test.assertEqual(Stops.nearestFirst(stops, null)[0]["name"], "Far");
+    Test.assertEqual(sorted[2]["name"], "Unknown");
+    Test.assertEqual(Stops.byDistance(stops, null)[0]["name"], "Far");
+    var metres = Stops.metres(here, Stops.place(sorted[0]) as Position.Location);
+    Test.assert(metres > 140 && metres < 160);
     Test.assertEqual(Stops.upcoming(sorted[0]).size(), 1);
     Test.assertEqual(Stops.whenText(now + 250), "4 min");
     Test.assertEqual(Stops.whenText(now + 30), "now");
     Test.assertEqual(Stops.whenText(now + 7200).length(), 5);
+    return true;
+}
+
+(:test)
+function fetchesTheStopAndTheNext(logger as Test.Logger) as Boolean {
+    Application.Storage.clearValues();
+    var stops = new BusStops();
+    var list = [
+        {"id" => "a", "name" => "A", "lat" => 63.43, "lon" => 10.39},
+        {"id" => "b", "name" => "B", "lat" => 63.44, "lon" => 10.39},
+        {"id" => "c", "name" => "C", "lat" => 63.45, "lon" => 10.39}
+    ];
+    stops.onNearby(200, {"stops" => list} as Dictionary);
+    var ids = stops.idsToFetch();
+    Test.assertEqual(ids.size(), 2);
+    Test.assertEqual(ids[0], "a");
+    Test.assertEqual(ids[1], "b");
+    stops.onDepartures(200, {"stops" => [
+        {"id" => "a", "departures" => []}, {"id" => "b", "departures" => []}
+    ]} as Dictionary);
+    Test.assertEqual(stops.idsToFetch().size(), 0);
+    // B is there already when going on to it, and C is fetched meanwhile
+    stops.switchTab();
+    stops.move(1);
+    Test.assertEqual(stops.getStop()["id"], "b");
+    Test.assert(stops.getStop()["departures"] != null);
+    Test.assertEqual(stops.idsToFetch().size(), 1);
+    Test.assertEqual(stops.idsToFetch()[0], "c");
+    return true;
+}
+
+(:test)
+function keepsTheStopYouWentOnTo(logger as Test.Logger) as Boolean {
+    Application.Storage.clearValues();
+    var list = [
+        {"name" => "South", "lat" => 63.40, "lon" => 10.39, "departures" => []},
+        {"name" => "Middle", "lat" => 63.42, "lon" => 10.39, "departures" => []},
+        {"name" => "North", "lat" => 63.44, "lon" => 10.39, "departures" => []}
+    ];
+    var stops = new BusStops();
+    stops.setLocation(new Position.Location({:latitude => 63.441, :longitude => 10.39, :format => :degrees}));
+    stops.onPinned(200, {"stops" => list} as Dictionary);
+    Test.assertEqual(stops.getStop()["name"], "North");
+    Test.assertEqual(stops.getDistance(), "110 m");
+    // Following you as long as the nearest is shown
+    var south = new Position.Location({:latitude => 63.401, :longitude => 10.39, :format => :degrees});
+    stops.setLocation(south);
+    Test.assertEqual(stops.getStop()["name"], "South");
+    stops.move(1);
+    Test.assertEqual(stops.getStop()["name"], "Middle");
+    stops.setLocation(new Position.Location({:latitude => 63.441, :longitude => 10.39, :format => :degrees}));
+    stops.onPinned(200, {"stops" => list} as Dictionary);
+    Test.assertEqual(stops.getStop()["name"], "Middle");
     return true;
 }

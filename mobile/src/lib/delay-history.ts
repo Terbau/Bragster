@@ -1,3 +1,4 @@
+import { regionOf } from "./regions";
 import { isTransit, type TripPattern } from "./trip-planner";
 
 /**
@@ -332,8 +333,8 @@ export function historyPairs(patterns: TripPattern[]) {
   const pairs = new Map<string, { lineRef: string; quay: string }>();
   for (const pattern of patterns) {
     for (const leg of pattern.legs) {
-      if (!isTransit(leg) || !leg.lineRef || !leg.lineRef.startsWith("ATB:"))
-        continue;
+      // The history is only gathered for AtB and Ruter
+      if (!isTransit(leg) || !leg.lineRef || !regionOf(leg.lineRef)) continue;
       for (const quay of [leg.from.quayId, leg.to.quayId]) {
         if (quay)
           pairs.set(`${leg.lineRef}|${quay}`, { lineRef: leg.lineRef, quay });

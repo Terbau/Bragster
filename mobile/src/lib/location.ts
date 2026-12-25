@@ -6,6 +6,7 @@ import {
   type DeviceLocation,
 } from "../../modules/bus-live-activity";
 import type { Coordinates } from "./bus-utils";
+import { rememberPlace } from "./last-place";
 
 /**
  * Cross-platform location access for bus features.
@@ -125,10 +126,12 @@ export async function setLocationLowPower(lowPower: boolean): Promise<void> {
 }
 
 export async function getCurrentTrackedLocation(): Promise<DeviceLocation | null> {
-  if (Platform.OS === "ios" && BusLiveActivity) {
-    return BusLiveActivity.getLocation().catch(() => null);
-  }
-  return androidLocation;
+  const location =
+    Platform.OS === "ios" && BusLiveActivity
+      ? await BusLiveActivity.getLocation().catch(() => null)
+      : androidLocation;
+  if (location) rememberPlace(location);
+  return location;
 }
 
 /**
@@ -138,6 +141,12 @@ export async function getCurrentTrackedLocation(): Promise<DeviceLocation | null
 export async function getOneShotLocation(
   ask = false,
 ): Promise<Coordinates | null> {
+  const location = await findLocation(ask);
+  if (location) rememberPlace(location);
+  return location;
+}
+
+async function findLocation(ask: boolean): Promise<Coordinates | null> {
   // Reuse active tracked location if already running
   const active = await getCurrentTrackedLocation();
   if (active && Date.now() - active.timestamp < 60_000) {

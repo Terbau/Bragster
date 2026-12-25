@@ -32,6 +32,19 @@ instant. No Auth0 configuration changes are needed.
 To point the app at another deployment, copy `.env.example` to `.env.local` and set
 `EXPO_PUBLIC_API_URL`.
 
+## AtB and Ruter
+
+Buses, trams, metro, trains and boats all come from Entur, so stops, trips and delays
+work the same with AtB in Trøndelag and Ruter around Oslo. Nothing has to be chosen:
+
+- `src/lib/regions.ts` says which of them a line or a place belongs to, and which
+  counties are searched.
+- `src/lib/transport-colors.ts` has the official colours of both. Trains run in both
+  areas, and get the colours of the one they're in. The watch has a copy in
+  `src/utils/transportColors.ts` on the website, and a test keeps the two alike.
+- Ruter doesn't send Entur where its vehicles are, only when they come. So there's no
+  bus on the map, nothing is "in sight", and another bus you got on can't be found.
+
 ## Garmin watch
 
 The watch app is in [`garmin/`](../garmin/README.md). Link the watch under

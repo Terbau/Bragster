@@ -99,6 +99,7 @@ import {
   setLocationTracking,
 } from "./location";
 import { addRecentPlace, type Place } from "./places";
+import { codespaceAt, codespaceOf, regionOf } from "./regions";
 import { getBusApproachPath } from "./route-shape";
 import {
   decodePolyline,
@@ -890,6 +891,8 @@ function loadSightline(leg: TripLeg, calls: TripCall[]) {
   const { journeyId, fromPosition } = leg;
   const quayId = leg.from.quayId;
   if (!journeyId || fromPosition === null || !quayId) return null;
+  // Without knowing where the bus is, it's never known to be in sight
+  if (regionOf(journeyId) === "ruter") return null;
   const key = sightlineKey(quayId, fromPosition, calls);
   if (!key) return null;
   const known = sightlines.get(key);
@@ -1005,7 +1008,12 @@ async function getCorridorCongestion(
   ).catch(() => null);
   if (!quayCalls) return null;
 
-  const activeJourneyIds = activeVehicles
+  // Only known when its operator sends where the vehicles are. With none of
+  // them known, every bus would look like it had stopped running.
+  const operator = `${codespaceOf(journeyId)}:`;
+  const activeJourneyIds = activeVehicles?.list.some((v) =>
+    v.journeyId.startsWith(operator),
+  )
     ? new Set(activeVehicles.list.map((v) => v.journeyId))
     : undefined;
   const value = estimateCorridorCongestion({
@@ -1032,8 +1040,11 @@ async function matchActiveVehicles(
   currentRidingJourneyId: string | null,
   now: number,
 ) {
-  const codespace = planned?.journeyId?.split(":")[0] ?? "ATB";
-  const vehicles = await getActiveVehicles(codespace, now);
+  const vehicles = await getActiveVehicles(
+    location,
+    planned?.journeyId ?? null,
+    now,
+  );
   return updateVehicleTracker(vehicleTracker, vehicles, userTrack, now, {
     plannedJourneyId: planned?.journeyId ?? null,
     currentRidingJourneyId,
@@ -1643,8 +1654,23 @@ async function watchBusAhead(
   }
 }
 
-/** Every bus the operator has out, reused for a few seconds. Never caches transient errors as []. */
-async function getActiveVehicles(codespace: string, now: number) {
+/**
+ * Every vehicle out from who runs the buses here and who runs `journeyId`,
+ * reused for a few seconds. Never caches transient errors as []. Ruter
+ * doesn't send where its vehicles are, so there are none of them.
+ */
+async function getActiveVehicles(
+  location: Coordinates,
+  journeyId: string | null,
+  now: number,
+) {
+  const spaces = [
+    ...new Set([
+      codespaceAt(location),
+      ...(journeyId ? [codespaceOf(journeyId)] : []),
+    ]),
+  ];
+  const codespace = spaces.join();
   if (
     activeVehicles &&
     activeVehicles.codespace === codespace &&
@@ -1653,7 +1679,6 @@ async function getActiveVehicles(codespace: string, now: number) {
     return activeVehicles.list;
   }
   try {
-    const spaces = codespace === "ATB" ? ["ATB"] : ["ATB", codespace];
     const lists = await Promise.all(
       spaces.map((space) => fetchActiveVehicles(space).catch(() => null)),
     );
@@ -1801,6 +1826,8 @@ async function buildOtherRide(
       realtime: boarding.realtime,
       distance: 0,
       line: info.line,
+      lineRef: info.lineRef,
+      look: info.look,
       headsign: last.name,
       journeyId: bus.journeyId,
       date,
@@ -3150,8 +3177,11 @@ export async function getNearbyBusesForSwitch(): Promise<
   if (!location) return [];
   const now = Date.now();
   const currentLeg = state.plan?.legs[state.legIndex] ?? null;
-  const codespace = currentLeg?.journeyId?.split(":")[0] ?? "ATB";
-  const vehicles = await getActiveVehicles(codespace, now);
+  const vehicles = await getActiveVehicles(
+    location,
+    currentLeg?.journeyId ?? null,
+    now,
+  );
   const motion = analyzeMotion(userTrack, now);
   return listNearbyVehicles(vehicles, location, now, {
     excludeJourneyId: state.isRiding ? currentLeg?.journeyId : null,

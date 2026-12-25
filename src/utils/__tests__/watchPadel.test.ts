@@ -147,7 +147,15 @@ describe("toWatchStops", () => {
       expectedDepartureTime: "2026-12-24T14:32:10+01:00",
       destinationDisplay: { frontText: "Lohove via sentrum" },
       quay: { publicCode: "P1" },
-      serviceJourney: { line: { publicCode: line } },
+      serviceJourney: {
+        line: {
+          id: `ATB:Line:2_${line}`,
+          publicCode: line,
+          transportMode: "bus",
+          transportSubmode: "localBus",
+          presentation: { colour: null },
+        },
+      },
     });
     const stops = toWatchStops(
       [
@@ -158,6 +166,7 @@ describe("toWatchStops", () => {
         null,
         {
           id: "NSR:StopPlace:2",
+          name: "Home stop",
           latitude: 63.4,
           longitude: 10.4,
           quays: [{ id: "1" }, { id: "2" }],
@@ -166,9 +175,18 @@ describe("toWatchStops", () => {
       ],
     );
     assert.deepEqual(stops[0].departures, [
-      { line: "3", to: "Lohove", at: 1798119130, live: true, platform: "P1" },
+      {
+        line: "3",
+        to: "Lohove",
+        at: 1798119130,
+        live: true,
+        platform: "P1",
+        bg: 0xa9d22d,
+        fg: 0,
+      },
     ]);
     assert.deepEqual(stops[1], {
+      id: "NSR:StopPlace:1",
       name: "Gone",
       lat: null,
       lon: null,

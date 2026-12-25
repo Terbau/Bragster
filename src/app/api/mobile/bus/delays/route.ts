@@ -6,7 +6,7 @@ const DelaysSchema = z.object({
   pairs: z
     .array(
       z.object({
-        lineRef: z.string().regex(/^ATB:Line:[\w-]+$/),
+        lineRef: z.string().regex(/^(ATB|RUT):Line:[\w-]+$/),
         quay: z.string().regex(/^NSR:Quay:\d+$/),
       }),
     )

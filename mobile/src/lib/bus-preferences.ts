@@ -4,6 +4,7 @@ import type { BusStop } from "./entur";
 import type { Journey } from "./journey";
 import type { JourneyReport } from "./journey-report";
 import type { Place } from "./places";
+import type { TransportLook } from "./transport-colors";
 
 const FAVORITE_STOPS_KEY = "bragster.bus.favorite-stops";
 const SAVED_PLACES_KEY = "bragster.bus.saved-places";
@@ -273,14 +274,15 @@ export interface HistoryStats {
   totalSavedMs: number;
   reroutesCount: number;
   flexibleSwitchesCount: number;
-  topLines: { line: string; rides: number }[];
+  topLines: { line: string; look: TransportLook | null; rides: number }[];
 }
 
 export function computeHistoryStats(history: CompletedJourney[]): HistoryStats {
   let totalSavedMs = 0;
   let reroutesCount = 0;
   let flexibleSwitchesCount = 0;
-  const lineCounts = new Map<string, number>();
+  /** Line 3 in Oslo is another one than line 3 in Trondheim */
+  const lineCounts = new Map<string, HistoryStats["topLines"][number]>();
 
   for (const { report } of history) {
     if (report.differenceMs !== null) {
@@ -292,15 +294,17 @@ export function computeHistoryStats(history: CompletedJourney[]): HistoryStats {
     }
     for (const activity of report.activities) {
       if (activity.kind === "ride" && activity.line) {
-        lineCounts.set(activity.line, (lineCounts.get(activity.line) ?? 0) + 1);
+        const look = activity.look ?? null;
+        const key = `${look ?? "atb:city"}/${activity.line}`;
+        const rides = (lineCounts.get(key)?.rides ?? 0) + 1;
+        lineCounts.set(key, { line: activity.line, look, rides });
       }
     }
   }
 
-  const topLines = [...lineCounts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([line, rides]) => ({ line, rides }));
+  const topLines = [...lineCounts.values()]
+    .sort((a, b) => b.rides - a.rides)
+    .slice(0, 5);
 
   return {
     totalTrips: history.length,

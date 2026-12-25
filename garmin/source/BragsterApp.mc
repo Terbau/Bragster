@@ -39,8 +39,8 @@ class BragsterApp extends Application.AppBase {
         }
         if (_isFromGlance) {
             // The glance shows buses, so that's what was tapped
-            var view = new BusView();
-            return [view, new BusDelegate(view)];
+            var stops = new BusStops();
+            return [new BusView(stops), new BusDelegate(stops)];
         }
         return [new MainMenu(), new MainMenuDelegate()];
     }

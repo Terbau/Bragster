@@ -42,7 +42,7 @@ const tools: {
     icon: Bus,
     title: "Bus",
     description:
-      "Say where you’re going in Trondheim and get the best route, kept up to date as you go. Or follow one AtB bus to your stop, with a live countdown on the Lock Screen.",
+      "Say where you’re going and get the best route, kept up to date as you go. Or follow one bus, tram or metro from AtB or Ruter to your stop, with a live countdown on the Lock Screen.",
     accent: ["#f59e0b", "#ea580c"],
   },
 ];

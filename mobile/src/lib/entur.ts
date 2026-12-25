@@ -1,6 +1,7 @@
 /**
- * Entur's open APIs, with AtB's stops, departures and buses in Trondheim.
- * The live map in the AtB app shows the same vehicle positions.
+ * Entur's open APIs, with the stops, departures and vehicles of everyone who
+ * runs public transport in Norway, like AtB and Ruter. Not all of them send
+ * where their vehicles are: AtB does, and Ruter only sends the times.
  * https://developer.entur.org
  */
 
@@ -13,9 +14,9 @@ import {
   parseSituations,
   type RawSituation,
   type ServiceSituation,
-  TRONDELAG_COUNTY,
-  TRONDHEIM,
 } from "./bus-utils";
+import { codespaceOf, SEARCH_COUNTIES } from "./regions";
+import { type LineInfo, lookOf, type TransportLook } from "./transport-colors";
 
 const VEHICLES_URL = "https://api.entur.io/realtime/v2/vehicles/graphql";
 const GEOCODER_URL = "https://api.entur.io/geocoder/v1/autocomplete";
@@ -54,8 +55,8 @@ export interface Departure {
   line: string;
   /** Like "bus", "tram", "rail", or "water" */
   mode: string;
-  /** Like "localBus" or "regionalBus" */
-  submode?: string | null;
+  /** Its colours */
+  look: TransportLook;
   /** Like "Lohove via sentrum" */
   destination: string;
   quayId: string;
@@ -150,15 +151,19 @@ export interface QuayCall {
   cancelled: boolean;
 }
 
-export async function searchStops(text: string): Promise<BusStop[]> {
+/** Stops called something like `text`, the ones near `near` first */
+export async function searchStops(
+  text: string,
+  near: Coordinates,
+): Promise<BusStop[]> {
   const params = new URLSearchParams({
     text,
     layers: "venue",
     size: "15",
     lang: "no",
-    "focus.point.lat": String(TRONDHEIM.latitude),
-    "focus.point.lon": String(TRONDHEIM.longitude),
-    "boundary.county_ids": TRONDELAG_COUNTY,
+    "focus.point.lat": String(near.latitude),
+    "focus.point.lon": String(near.longitude),
+    "boundary.county_ids": SEARCH_COUNTIES,
   });
   const response = await fetchWithTimeout(
     `${GEOCODER_URL}?${params}`,
@@ -186,7 +191,7 @@ export async function searchStops(text: string): Promise<BusStop[]> {
 }
 
 const NEARBY_STOPS_QUERY = `
-query NearbyStops($lat: Float!, $lon: Float!, $maxDistance: Int!, $maxResults: Int!) {
+query NearbyStops($lat: Float!, $lon: Float!, $maxDistance: Float!, $maxResults: Int!) {
   nearest(
     latitude: $lat
     longitude: $lon
@@ -274,6 +279,7 @@ const DEPARTURES_QUERY = `
 query Departures($id: String!) {
   stopPlace(id: $id) {
     name
+    latitude
     quays {
       id
       publicCode
@@ -292,7 +298,10 @@ query Departures($id: String!) {
         expectedArrivalTime
         expectedDepartureTime
         destinationDisplay { frontText }
-        serviceJourney { id line { publicCode transportMode transportSubmode } }
+        serviceJourney {
+          id
+          line { id publicCode transportMode transportSubmode presentation { colour } }
+        }
         situations {
           id
           summary { value language }
@@ -306,6 +315,7 @@ query Departures($id: String!) {
 interface DeparturesData {
   stopPlace: {
     name: string;
+    latitude: number | null;
     quays: {
       id: string;
       publicCode: string | null;
@@ -321,10 +331,9 @@ interface DeparturesData {
         destinationDisplay: { frontText: string } | null;
         serviceJourney: {
           id: string;
-          line: {
+          line: LineInfo & {
             publicCode: string | null;
             transportMode: string;
-            transportSubmode?: string | null;
           };
         };
         situations?: RawSituation[] | null;
@@ -348,6 +357,8 @@ export async function fetchDepartures(stopId: string) {
     10_000,
   );
   if (!stopPlace) throw new Error("The stop doesn't exist any more");
+  const { latitude } = stopPlace;
+  const place = latitude === null ? null : { latitude };
   const hasPlatforms = stopPlace.quays.length > 1;
   const allRawSituations: RawSituation[] = [];
   const quays = stopPlace.quays
@@ -362,7 +373,7 @@ export async function fetchDepartures(stopId: string) {
           stopPosition: call.stopPositionInPattern,
           line: call.serviceJourney.line.publicCode ?? "?",
           mode: call.serviceJourney.line.transportMode,
-          submode: call.serviceJourney.line.transportSubmode ?? null,
+          look: lookOf(call.serviceJourney.line, place),
           destination: call.destinationDisplay?.frontText ?? "",
           quayId: quay.id,
           platform,
@@ -408,7 +419,7 @@ export async function fetchDepartures(stopId: string) {
 const TRIP_QUERY = `
 query Trip($id: String!, $date: Date!) {
   serviceJourney(id: $id) {
-    line { publicCode transportMode }
+    line { id publicCode transportMode transportSubmode presentation { colour } }
     estimatedCalls(date: $date) {
       stopPositionInPattern
       realtime
@@ -438,7 +449,9 @@ query Trip($id: String!, $date: Date!) {
 
 interface TripData {
   serviceJourney: {
-    line: { publicCode: string | null; transportMode: string } | null;
+    line:
+      | (LineInfo & { publicCode: string | null; transportMode: string })
+      | null;
     estimatedCalls: {
       stopPositionInPattern: number;
       realtime: boolean;
@@ -468,6 +481,10 @@ export interface TripInfo {
   line: string;
   /** Like "bus", "tram", or "rail" */
   mode: string;
+  /** Entur's id of the line, like "RUT:Line:81" */
+  lineRef: string | null;
+  /** Its colours */
+  look: TransportLook;
   calls: TripCall[];
 }
 
@@ -482,9 +499,17 @@ export async function fetchTripInfo(
     10_000,
   );
   if (!serviceJourney) throw new Error("The trip doesn't exist any more");
+  const firstLatitude = serviceJourney.estimatedCalls.find(
+    (call) => call.quay.latitude !== null,
+  )?.quay.latitude as number | undefined;
   return {
     line: serviceJourney.line?.publicCode ?? "?",
     mode: serviceJourney.line?.transportMode ?? "bus",
+    lineRef: serviceJourney.line?.id ?? null,
+    look: lookOf(
+      serviceJourney.line ?? { id: journeyId },
+      firstLatitude === undefined ? null : { latitude: firstLatitude },
+    ),
     calls: serviceJourney.estimatedCalls.map((call) => {
       const hasPlatforms = (call.quay.stopPlace?.quays?.length ?? 0) > 1;
       return {
@@ -623,7 +648,7 @@ export async function fetchVehicle(
   date: string,
 ): Promise<VehiclePosition | null> {
   // Like "ATB" in "ATB:ServiceJourney:3_..."
-  const codespace = journeyId.split(":")[0];
+  const codespace = codespaceOf(journeyId);
   const { vehicles } = await enturGraphql<VehicleData>(
     VEHICLES_URL,
     VEHICLE_QUERY,
@@ -658,7 +683,7 @@ export async function fetchVehicle(
  * one city. Used to see which bus you're on when it isn't the one planned.
  */
 export async function fetchActiveVehicles(
-  codespaceId = "ATB",
+  codespaceId: string,
 ): Promise<ActiveVehicle[]> {
   const { vehicles } = await enturGraphql<VehicleData>(
     VEHICLES_URL,

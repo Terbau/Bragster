@@ -1,5 +1,5 @@
 /**
- * Shared helpers for all Entur / AtB bus features: coordinates, distance,
+ * Shared helpers for everything from Entur: coordinates, distance,
  * clock formatting, timeouts, GraphQL calls, and service alert extraction.
  */
 
@@ -8,11 +8,8 @@ export interface Coordinates {
   longitude: number;
 }
 
-/** Search results are sorted by how close they are to the city centre */
+/** Where searches start from until it's known where the phone is */
 export const TRONDHEIM: Coordinates = { latitude: 63.4305, longitude: 10.3951 };
-
-/** Trøndelag, so stops and places elsewhere in Norway are left out */
-export const TRONDELAG_COUNTY = "KVE:TopographicPlace:50";
 
 export const JOURNEY_PLANNER_URL =
   "https://api.entur.io/journey-planner/v3/graphql";
@@ -23,7 +20,7 @@ export const ENTUR_HEADERS = {
   "Content-Type": "application/json",
 };
 
-/** A service disruption or notice from AtB / Entur (SIRI-SX) */
+/** A service disruption or notice from Entur (SIRI-SX) */
 export interface ServiceSituation {
   id: string;
   summary: string;

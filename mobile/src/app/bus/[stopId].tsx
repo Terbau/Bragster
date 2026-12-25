@@ -406,8 +406,7 @@ function DepartureRow({
     >
       <LineBadge
         line={departure.line}
-        mode={departure.mode}
-        submode={departure.submode}
+        look={departure.look}
       />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-1.5">

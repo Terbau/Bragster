@@ -33,7 +33,12 @@ import {
   type LatLon,
   type Sightline,
 } from "@/lib/sightline";
-import { legColors, transportColors } from "@/lib/transport-colors";
+import {
+  legColors,
+  legLook,
+  legMapColors,
+  lookColors,
+} from "@/lib/transport-colors";
 import {
   isTransit,
   patternSignature,
@@ -42,17 +47,16 @@ import {
 } from "@/lib/trip-planner";
 import { cn } from "@/lib/utils";
 
-/** What each way of getting about is drawn in */
-// AtB's colours, see transport-colors.ts. Walks are darker than AtB's grey,
-// to be seen on the map.
+/** The ways of getting about. Their colours are in transport-colors.ts. */
 const MODES = {
-  foot: { color: "#64748b", symbol: "figure.walk", label: "Walk" },
-  bus: { color: "#608000", symbol: "bus.fill", label: "Bus" },
-  tram: { color: "#608000", symbol: "tram.fill", label: "Tram" },
-  rail: { color: "#943894", symbol: "train.side.front.car", label: "Train" },
-  water: { color: "#00404d", symbol: "ferry.fill", label: "Boat" },
-  scooter: { color: "#2273c3", symbol: "scooter", label: "E-scooter" },
-  bicycle: { color: "#c91d39", symbol: "bicycle", label: "E-bike" },
+  foot: { symbol: "figure.walk", label: "Walk" },
+  bus: { symbol: "bus.fill", label: "Bus" },
+  tram: { symbol: "tram.fill", label: "Tram" },
+  metro: { symbol: "tram.fill.tunnel", label: "Metro" },
+  rail: { symbol: "train.side.front.car", label: "Train" },
+  water: { symbol: "ferry.fill", label: "Boat" },
+  scooter: { symbol: "scooter", label: "E-scooter" },
+  bicycle: { symbol: "bicycle", label: "E-bike" },
 } as const;
 type Mode = keyof typeof MODES;
 
@@ -78,8 +82,12 @@ const STOPOVER_COLOR = "#d97706";
 function getMode(leg: TripLeg): Mode {
   if (leg.rented) return leg.mode === "bicycle" ? "bicycle" : "scooter";
   if (!isTransit(leg)) return "foot";
-  if (leg.mode === "tram" || leg.mode === "rail" || leg.mode === "water") {
-    return leg.mode;
+  switch (leg.mode) {
+    case "tram":
+    case "metro":
+    case "rail":
+    case "water":
+      return leg.mode;
   }
   return "bus";
 }
@@ -181,8 +189,20 @@ export function RouteMap({
   const latitude = camera?.coordinates.latitude ?? TRONDHEIM.latitude;
   const scale = metresPerPoint(zoom ?? camera?.zoom ?? 14, width, latitude);
 
-  const modes = [
-    ...new Set([...shapes, ...laterShapes].map((shape) => getMode(shape.leg))),
+  const legColor = (leg: TripLeg) => legMapColors(leg, isDark).background;
+  // City and regional buses are both buses, in a colour each
+  const legend = [
+    ...new Map(
+      [...shapes, ...laterShapes].map(({ leg }) => {
+        const mode = getMode(leg);
+        const color = mode === "foot" ? null : legColor(leg);
+        const label =
+          mode === "bus" && legLook(leg).endsWith(":region")
+            ? "Regional bus"
+            : MODES[mode].label;
+        return [`${label}/${color}`, { label, color }] as const;
+      }),
+    ).values(),
   ];
 
   if (Platform.OS !== "ios" || !camera) return null;
@@ -190,15 +210,12 @@ export function RouteMap({
   const casing = isDark ? "#0f172a" : "#ffffff";
   const walkColor = isDark ? "#e2e8f0" : "#1e293b";
   const isWalk = (shape: LegShape) => getMode(shape.leg) === "foot";
-  const legLine = (shape: LegShape, id: string, isLater: boolean) => {
-    const mode = getMode(shape.leg);
-    return {
-      id,
-      coordinates: shape.path,
-      color: `${MODES[mode].color}${isLater ? "99" : ""}`,
-      width: isLater ? 4 : 6,
-    };
-  };
+  const legLine = (shape: LegShape, id: string, isLater: boolean) => ({
+    id,
+    coordinates: shape.path,
+    color: `${legColor(shape.leg)}${isLater ? "99" : ""}`,
+    width: isLater ? 4 : 6,
+  });
 
   const polylines = [
     ...alternativePaths.map((path, index) => ({
@@ -264,7 +281,7 @@ export function RouteMap({
     (shape) => getMode(shape.leg) !== "foot",
   );
   const rideStops = rides.flatMap((shape, index) => {
-    const { color } = MODES[getMode(shape.leg)];
+    const color = legColor(shape.leg);
     return [
       ...shape.stops.map((stop, stopIndex) => ({
         id: `stop-${index}-${stopIndex}`,
@@ -325,8 +342,8 @@ export function RouteMap({
           .filter(Boolean)
           .join(" "),
         text: shape.leg.line ?? "",
-        textColor: "#ffffff",
-        backgroundColor: MODES[getMode(shape.leg)].color,
+        textColor: legMapColors(shape.leg, isDark).foreground,
+        backgroundColor: legColor(shape.leg),
       })),
     ...(vehicle
       ? [
@@ -398,7 +415,7 @@ export function RouteMap({
           coordinates: shape.path[0],
           title: `${shape.leg.network ?? ""} ${mode.label}`.trim(),
           systemImage: mode.symbol,
-          tintColor: mode.color,
+          tintColor: legColor(shape.leg),
         };
       }),
     ...stopovers.map((stopover) => {
@@ -510,9 +527,12 @@ export function RouteMap({
       {renderMapView(false)}
 
       <View className="flex-row flex-wrap gap-x-4 gap-y-1.5">
-        {modes.map((mode) => (
-          <View key={mode} className="flex-row items-center gap-1.5">
-            {mode === "foot" ? (
+        {legend.map(({ label, color }) => (
+          <View
+            key={`${label}/${color}`}
+            className="flex-row items-center gap-1.5"
+          >
+            {color === null ? (
               <View className="w-4 flex-row justify-between">
                 {[0, 1, 2].map((dot) => (
                   <View
@@ -524,11 +544,11 @@ export function RouteMap({
             ) : (
               <View
                 className="h-1.5 w-4 rounded-full"
-                style={{ backgroundColor: MODES[mode].color }}
+                style={{ backgroundColor: color }}
               />
             )}
             <Text className="text-xs text-muted-foreground">
-              {MODES[mode].label}
+              {label}
             </Text>
           </View>
         ))}
@@ -704,12 +724,12 @@ function AlternativeRow({
           <View
             className="h-6 items-center justify-center rounded-md px-1.5"
             style={{
-              backgroundColor: transportColors("walk", isDark).background,
+              backgroundColor: lookColors("atb:walk", isDark).background,
             }}
           >
             <Text
               className="text-xs font-bold"
-              style={{ color: transportColors("walk", isDark).foreground }}
+              style={{ color: lookColors("atb:walk", isDark).foreground }}
             >
               Walk
             </Text>

@@ -29,7 +29,9 @@ import {
   decodePolyline,
   getDistanceToStop,
 } from "./sightline";
+import { regionOf } from "./regions";
 import { getSightline, saveSightline } from "./sightline-store";
+import type { TransportLook } from "./transport-colors";
 
 const TRACKED_KEY = "bragster.bus.tracked";
 const RECENT_STOPS_KEY = "bragster.bus.recent-stops";
@@ -59,6 +61,8 @@ export interface TrackedBus {
   platform: string | null;
   line: string;
   mode?: string;
+  /** Its colours */
+  look?: TransportLook;
   destination: string;
   /** Set once it has left the stop, or been cancelled */
   finished?: boolean;
@@ -324,6 +328,7 @@ export async function trackBus(stop: BusStop, departure: Departure) {
     platform: departure.platform,
     line: departure.line,
     mode: departure.mode,
+    look: departure.look,
     destination: departure.destination,
   };
   const previous = state.bus;
@@ -450,6 +455,11 @@ async function loadSightline(
   calls: TripCall[],
   recompute = false,
 ) {
+  if (regionOf(bus.journeyId) === "ruter") {
+    // Ruter doesn't send where its buses are, so none is known to be in sight
+    setState({ sightlineStatus: "none" });
+    return;
+  }
   setState({ sightlineStatus: "working" });
   try {
     const sightline = await getSightline(

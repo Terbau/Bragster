@@ -121,12 +121,12 @@ export default function BusHistoryScreen() {
               Most-taken lines
             </Text>
             <View className="flex-row flex-wrap gap-2">
-              {stats.topLines.map(({ line, rides }) => (
+              {stats.topLines.map(({ line, look, rides }) => (
                 <View
-                  key={line}
+                  key={`${look}/${line}`}
                   className="flex-row items-center gap-1.5 rounded-lg bg-muted pr-2"
                 >
-                  <LineBadge line={line} />
+                  <LineBadge line={line} look={look} />
                   <Text className="text-xs font-medium text-muted-foreground">
                     ×{rides}
                   </Text>

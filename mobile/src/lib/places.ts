@@ -4,9 +4,9 @@ import {
   type Coordinates,
   fetchWithTimeout,
   metresBetween,
-  TRONDELAG_COUNTY,
-  TRONDHEIM,
 } from "./bus-utils";
+import { getLastPlace } from "./last-place";
+import { SEARCH_COUNTIES } from "./regions";
 
 const GEOCODER_URL = "https://api.entur.io/geocoder/v1/autocomplete";
 /** Kartverket's address register, for the address nearest a place */
@@ -123,7 +123,7 @@ async function searchAddresses(text: string, near: Coordinates) {
     lang: "no",
     "focus.point.lat": String(near.latitude),
     "focus.point.lon": String(near.longitude),
-    "boundary.county_ids": TRONDELAG_COUNTY,
+    "boundary.county_ids": SEARCH_COUNTIES,
   });
   const response = await fetchWithTimeout(
     `${GEOCODER_URL}?${params}`,
@@ -300,7 +300,7 @@ export async function searchPlaces(
   text: string,
   near: Coordinates | null,
 ): Promise<Place[]> {
-  const around = near ?? TRONDHEIM;
+  const around = near ?? getLastPlace();
   const [addressRes, shopRes, osmRes] = await Promise.allSettled([
     searchAddresses(text, around),
     BusLiveActivity ? searchShops(text, around) : Promise.resolve([] as Place[]),

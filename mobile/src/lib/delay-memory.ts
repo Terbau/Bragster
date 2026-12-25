@@ -1,4 +1,5 @@
 import type { TripCall } from "./entur";
+import { legLook, type TransportLook } from "./transport-colors";
 import type { LikelyDeparture, TripLeg } from "./trip-planner";
 
 /**
@@ -28,6 +29,8 @@ export interface DelayRecord {
   date: string;
   fromPosition: number;
   line: string;
+  /** Its colours */
+  look?: TransportLook | null;
   quayId: string;
   /** Like "Lerkendal 4" */
   stopName: string;
@@ -130,6 +133,7 @@ export function observeLeg(
     date,
     fromPosition,
     line,
+    look: legLook(leg),
     quayId,
     stopName: leg.from.platform
       ? `${leg.from.name} ${leg.from.platform}`
@@ -335,6 +339,7 @@ export function predictDeparture(
 /** How a line from a stop does at a time of day, to show what's learned */
 export interface DelaySummary {
   line: string;
+  look: TransportLook | null;
   quayId: string;
   stopName: string;
   /** Like 8 for around 08:00 */
@@ -359,6 +364,7 @@ export function summarize(records: DelayRecord[]): DelaySummary[] {
       const first = group[0];
       return {
         line: first.line,
+        look: first.look ?? null,
         quayId: first.quayId,
         stopName: first.stopName,
         hour: new Date(first.aimed).getHours(),

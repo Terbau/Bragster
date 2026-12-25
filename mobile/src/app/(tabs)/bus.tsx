@@ -38,6 +38,7 @@ import {
   type NearbyStop,
   searchStops,
 } from "@/lib/entur";
+import { getLastPlace } from "@/lib/last-place";
 import { useDebouncedValue } from "@/lib/hooks";
 import { startJourney } from "@/lib/journey";
 import { formatDistance } from "@/lib/journey-logic";
@@ -73,7 +74,7 @@ export default function BusScreen() {
 
   const search = useQuery({
     queryKey: ["bus-stops", query],
-    queryFn: () => searchStops(query),
+    queryFn: () => searchStops(query, coords ?? getLastPlace()),
     enabled: isSearching,
     staleTime: 60 * 60 * 1000,
   });
@@ -142,7 +143,8 @@ export default function BusScreen() {
             <View className="min-w-0 flex-1">
               <Text className="text-3xl font-bold tracking-tight">Bus</Text>
               <Text className="mt-1 text-sm text-muted-foreground">
-                Plan live trips or follow AtB buses in Trondheim.
+                Plan live trips, or follow buses, trams, metro and trains from AtB
+                and Ruter.
               </Text>
             </View>
             <View className="flex-row items-center gap-1 pt-1">
@@ -296,8 +298,7 @@ export default function BusScreen() {
                           >
                             <LineBadge
                               line={dep.line}
-                              mode={dep.mode}
-                              submode={dep.submode}
+                              look={dep.look}
                             />
                             <Text
                               className="min-w-0 flex-1 text-xs text-muted-foreground"

@@ -24,7 +24,7 @@ class BusGlance extends WatchUi.GlanceView {
         // The times are still right a while after they were fetched
         var cached = Application.Storage.getValue(CACHE_KEY);
         if (cached instanceof Array) {
-            _stops = Stops.nearestFirst(cached as Stops.StopList, Stops.roughLocation());
+            _stops = Stops.byDistance(cached as Stops.StopList, Stops.roughLocation());
         }
         Api.get("/api/watch/departures?count=3", token, method(:onDepartures));
     }
@@ -33,7 +33,7 @@ class BusGlance extends WatchUi.GlanceView {
         var stops = code == 200 ? Stops.parse(data) : null;
         if (stops != null) {
             Application.Storage.setValue(CACHE_KEY, stops as Application.Storage.ValueType);
-            _stops = Stops.nearestFirst(stops, Stops.roughLocation());
+            _stops = Stops.byDistance(stops, Stops.roughLocation());
         } else if (code == 401) {
             _stops = null;
             _message = "Open to link";
@@ -80,7 +80,7 @@ class BusGlance extends WatchUi.GlanceView {
             if (i > 0 && x + width > dc.getWidth()) {
                 break;
             }
-            dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Stops.color(departures[i]["bg"], Graphics.COLOR_BLUE), Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, y, font, line, Graphics.TEXT_JUSTIFY_LEFT);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x + lineWidth, y, font, time, Graphics.TEXT_JUSTIFY_LEFT);
