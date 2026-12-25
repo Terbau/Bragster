@@ -145,6 +145,9 @@ module PadelMenu {
             if (padel.getMatch() != null && padel.canScore()) {
                 menu.addItem(new WatchUi.MenuItem("Enter score", "If you didn't count", :enter, null));
             }
+            if (padel.getLastScored() != null && padel.canScore()) {
+                menu.addItem(new WatchUi.MenuItem("Edit last score", null, :edit, null));
+            }
             if (padel.getMatches().size() > 1) {
                 menu.addItem(new WatchUi.MenuItem("Other match", null, :other, null));
             }
@@ -179,6 +182,11 @@ class PadelMenuDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId();
         if (id == :enter) {
             var view = new ScoreView(_padel.getMatch() as Dictionary, _padel.getPointsPerMatch(), _padel.method(:saveScore));
+            WatchUi.switchToView(view, new ScoreDelegate(view), WatchUi.SLIDE_LEFT);
+            return;
+        }
+        if (id == :edit) {
+            var view = new ScoreView(_padel.getLastScored() as Dictionary, _padel.getPointsPerMatch(), _padel.method(:saveFinalScore));
             WatchUi.switchToView(view, new ScoreDelegate(view), WatchUi.SLIDE_LEFT);
             return;
         }

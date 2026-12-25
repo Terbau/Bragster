@@ -187,13 +187,18 @@ class PadelGame {
         }
     }
 
-    //! The same when it wasn't counted here. The scores of a round are then
-    //! entered together, so the round is the lap.
+    //! The same when it wasn't counted here, or to correct a score. The scores of
+    //! a round are entered together, so the round is the lap.
     function saveFinalScore(match as Dictionary, bottom as Number) as Void {
-        if (!canScore()) {
+        var before = match["score"] as Array<Number>?;
+        if (!canScore() || (before != null && before[1] == bottom)) {
             return;
         }
         queueScore(match, bottom);
+        if (before != null) {
+            say("Score changed");
+            return;
+        }
         var round = findRound(match["id"] as String);
         if (round != null && PadelRounds.isDone(round)) {
             Recorder.addLap();
@@ -205,12 +210,21 @@ class PadelGame {
         var id = match["id"] as String;
         var top = getPointsPerMatch() - bottom;
         var isTeam1 = match["bottomIsTeam1"] == true;
-        _queue.add({
+        var item = {
             "gameId" => game["id"],
             "matchId" => id,
             "team1Score" => isTeam1 ? bottom : top,
             "team2Score" => isTeam1 ? top : bottom
-        });
+        } as Dictionary;
+        var before = match["score"] as Array<Number>?;
+        if (before != null) {
+            // The server only changes it when it still has this score
+            item["replaces"] = {
+                "team1Score" => before[isTeam1 ? 1 : 0],
+                "team2Score" => before[isTeam1 ? 0 : 1]
+            };
+        }
+        _queue.add(item);
         saveQueue();
         // Shown right away, the server has the ratings later
         var round = findRound(id);
@@ -219,6 +233,8 @@ class PadelGame {
             for (var i = 0; i < courts.size(); i++) {
                 if (id.equals(courts[i]["id"])) {
                     courts[i]["score"] = [top, bottom];
+                    courts[i]["change"] = null;
+                    courts[i]["skipped"] = false;
                 }
             }
         }
@@ -298,10 +314,11 @@ class PadelGame {
             WatchUi.requestUpdate();
             return;
         }
+        var isEdit = _queue[0]["replaces"] != null;
         _queue = _queue.slice(1, null) as Array<Dictionary>;
         saveQueue();
         if (result.equals("scored")) {
-            say("Already scored");
+            say(isEdit ? "Already edited" : "Already scored");
         } else if (!result.equals("saved")) {
             say("Score wasn't saved");
         }
@@ -350,6 +367,25 @@ class PadelGame {
         for (var i = 0; i < matches.size(); i++) {
             if (id != null && id.equals(matches[i]["id"])) {
                 return matches[i];
+            }
+        }
+        return null;
+    }
+
+    //! The score to correct when points are counted: your own in the last round
+    //! with a score, or another one in it. Null when there's none.
+    function getLastScored() as Dictionary? {
+        var rounds = getRounds();
+        for (var i = rounds.size() - 1; i >= 0; i--) {
+            var found = null;
+            var matches = PadelRounds.matchesOf(rounds[i]);
+            for (var j = 0; j < matches.size(); j++) {
+                if (matches[j]["score"] != null && (found == null || matches[j]["mine"] == true)) {
+                    found = matches[j];
+                }
+            }
+            if (found != null) {
+                return found;
             }
         }
         return null;

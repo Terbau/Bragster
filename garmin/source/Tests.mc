@@ -368,3 +368,76 @@ function endsWithTheFinalResult(logger as Test.Logger) as Boolean {
     Test.assertEqual(rounds.getRound()["id"], "r9");
     return true;
 }
+
+(:test)
+function editsAScoreThatWasSaved(logger as Test.Logger) as Boolean {
+    var padel = Tests.openRounds();
+    var rounds = new PadelRounds(padel);
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    rounds.save(rounds.getMatch() as Dictionary, 9);
+    rounds.showCurrent();
+    rounds.move(-1);
+    rounds.move(-1);
+    Test.assertEqual(rounds.getMatch()["id"], "b");
+    // The same score again isn't a change
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    Test.assertEqual(Tests.queue().size(), 2);
+    rounds.save(rounds.getMatch() as Dictionary, 12);
+    rounds.save(rounds.getMatch() as Dictionary, 13);
+    var queue = Tests.queue();
+    Test.assertEqual(queue.size(), 4);
+    // At b, team 2 is at the bottom
+    Test.assert(queue[0]["replaces"] == null);
+    Test.assertEqual(queue[2]["team2Score"], 12);
+    Test.assertEqual((queue[2]["replaces"] as Dictionary)["team1Score"], 6);
+    Test.assertEqual((queue[2]["replaces"] as Dictionary)["team2Score"], 10);
+    Test.assertEqual((queue[3]["replaces"] as Dictionary)["team2Score"], 12);
+    Test.assertEqual(padel.getNotice(), "Score changed");
+    // It goes on by itself again, once the change has been seen
+    var now = System.getTimer();
+    rounds.update(now + 1000);
+    Test.assertEqual(rounds.getRound()["id"], "r1");
+    rounds.update(now + 20000);
+    Test.assertEqual(rounds.getRound()["id"], "r2");
+    return true;
+}
+
+(:test)
+function tellsWhenAnEditCameTooLate(logger as Test.Logger) as Boolean {
+    var padel = Tests.openRounds();
+    var rounds = new PadelRounds(padel);
+    var match = rounds.getMatch() as Dictionary;
+    rounds.save(match, 10);
+    Test.assertEqual(padel.getLastScored()["id"], "b");
+    padel.saveFinalScore(padel.getLastScored() as Dictionary, 11);
+    padel.onScore(200, {"result" => "saved", "game" => null} as Dictionary);
+    var court = Tests.court("b", false, true, [3, 13], [-9, 9]);
+    padel.onScore(200, {"result" => "scored", "game" => Tests.gameWith([Tests.round("r1", [court])], null)} as Dictionary);
+    Test.assertEqual(padel.getNotice(), "Already edited");
+    Test.assertEqual((padel.getLastScored()["score"] as Array<Number>)[1], 13);
+    return true;
+}
+
+(:test)
+function keepsTheBiggestGame(logger as Test.Logger) as Boolean {
+    var padel = Tests.open(true);
+    var name = "Abcdefghijklmnopqrstuvwxyzabcd";
+    var rounds = [] as Array<Dictionary>;
+    var id = "7f50d5e0-6754-4309-a91d-7a468c73f3";
+    for (var i = 0; i < 3; i++) {
+        var courts = [] as Array<Dictionary>;
+        for (var j = 0; j < 6; j++) {
+            var court = Tests.court(id + i + j, true, false, null, null);
+            court["top"] = [name, name];
+            court["bottom"] = [name, name];
+            court["court"] = "Abcdefghijklmnopqrst";
+            courts.add(court);
+        }
+        rounds.add(Tests.round(id + i, courts));
+    }
+    var game = Tests.gameWith(rounds, null);
+    game["matches"] = (rounds[0]["matches"] as Array<Dictionary>).addAll((rounds[1]["matches"] as Array<Dictionary>).slice(0, 2));
+    padel.onGame(200, {"game" => game} as Dictionary);
+    Test.assertEqual(new PadelGame().getRounds().size(), 3);
+    return true;
+}

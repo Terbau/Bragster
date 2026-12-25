@@ -31,10 +31,10 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
 class PadelStartMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Padel"});
-        addItem(new WatchUi.MenuItem("Count points", "During the match", :count, null));
         addItem(new WatchUi.MenuItem("Final scores", "After each round", :final, null));
+        addItem(new WatchUi.MenuItem("Count points", "During the match", :count, null));
         addItem(new WatchUi.ToggleMenuItem("Record activity", null, :record, PadelSettings.isRecordOn(), null));
-        setFocus(PadelSettings.isFinalOnly() ? 1 : 0);
+        setFocus(PadelSettings.isFinalOnly() ? 0 : 1);
     }
 }
 
@@ -61,8 +61,9 @@ module PadelSettings {
     const FINAL_KEY = "padelFinalOnly";
     const RECORD_KEY = "padelRecord";
 
+    //! Also when nothing has been picked yet
     function isFinalOnly() as Boolean {
-        return Application.Storage.getValue(FINAL_KEY) == true;
+        return Application.Storage.getValue(FINAL_KEY) != false;
     }
 
     function setFinalOnly(isOn as Boolean) as Void {

@@ -125,7 +125,7 @@ describe("buildWatchPadelGame", () => {
     assert.equal(result.finished, null);
   });
 
-  it("gives every court of the last, current and next rounds", () => {
+  it("gives every court of the rounds around the current one", () => {
     const rounds = [
       [match("m1", 1, "abcd", [10, 14]), match("m2", 2, "efgh", [12, 12])],
       [match("m3", 1, "acbd", [14, 10]), match("m4", 2, "egfh", [20, 4])],
@@ -136,13 +136,14 @@ describe("buildWatchPadelGame", () => {
     assert.deepEqual(
       result.rounds.map((round) => [round.name, ids(round)]),
       [
+        ["Round 1/4", ["m1", "m2"]],
         ["Round 2/4", ["m3", "m4"]],
         ["Round 3/4", ["m5", "m6"]],
         ["Round 4/4", ["m7", "m8"]],
       ],
     );
     // You're in team 2, so the score is turned around like the teams are
-    const [mine, others] = result.rounds[1].matches;
+    const [mine, others] = result.rounds[2].matches;
     assert.deepEqual(mine.bottom, ["C", "A"]);
     assert.deepEqual(mine.score, [15, 9]);
     assert.equal(others.score, null);
@@ -194,7 +195,32 @@ describe("buildWatchPadelGame", () => {
     );
   });
 
-  it("keeps the last round when the game is over", () => {
+  it("leaves out rounds when there are too many, but not the closest", () => {
+    const names = (played: number, courts: number, total: number) => {
+      const rounds = Array.from({ length: total }, (_, round) =>
+        Array.from({ length: courts }, (_, court) =>
+          match(
+            `${round}-${court}`,
+            court + 1,
+            "abcd",
+            round < played ? [12, 12] : null,
+          ),
+        ),
+      );
+      return buildWatchPadelGame(game("abcd", rounds), null, true).rounds.map(
+        (round) => Number(round.name.match(/\d+/)?.[0]),
+      );
+    };
+    assert.deepEqual(
+      names(10, 1, 30),
+      [3, 4, 5, 6, 7, 8, 9, 10].concat([11, 12, 13, 14, 15, 16, 17, 18]),
+    );
+    assert.deepEqual(names(6, 2, 7), [1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(names(5, 6, 11), [5, 6, 7]);
+    assert.deepEqual(names(11, 6, 11), [9, 10, 11]);
+  });
+
+  it("keeps the last rounds when the game is over", () => {
     const { rounds } = buildWatchPadelGame(
       game("abcd", [
         [match("m1", 1, "abcd", [20, 4])],
@@ -203,7 +229,7 @@ describe("buildWatchPadelGame", () => {
       "c",
       true,
     );
-    assert.deepEqual(rounds.map(ids), [["m2"]]);
+    assert.deepEqual(rounds.map(ids), [["m1"], ["m2"]]);
   });
 
   it("tells who won, and where you ended up", () => {
@@ -226,9 +252,17 @@ describe("toWatchStops", () => {
       realtime: true,
       cancellation,
       expectedDepartureTime: "2026-12-24T14:32:10+01:00",
+      stopPositionInPattern: 0,
       destinationDisplay: { frontText: "Lohove via sentrum" },
       quay: { publicCode: "P1" },
       serviceJourney: {
+        // From Hallset to Prinsens gate
+        journeyPattern: {
+          quays: [
+            { latitude: 63.394, longitude: 10.368 },
+            { latitude: 63.431, longitude: 10.392 },
+          ],
+        },
         line: {
           id: `ATB:Line:2_${line}`,
           publicCode: line,
@@ -262,6 +296,7 @@ describe("toWatchStops", () => {
         at: 1798119130,
         live: true,
         platform: "P1",
+        sentrum: "to",
         bg: 0xa9d22d,
         fg: 0,
       },

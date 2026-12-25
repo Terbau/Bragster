@@ -6,12 +6,20 @@ A Connect IQ app for the Forerunner 265, written in Monkey C.
   it to see all pinned stops, the nearest first. START changes to the stops around
   you that aren't pinned. Green times are live, gray ones are the timetable.
   Lines are in AtB's or Ruter's own colours.
+  In Trondheim, it also says whether a bus goes to sentrum (blue) or comes from it
+  (gray), worked out from its route in `src/utils/sentrum.ts`.
 - **Padel** – keeps the score of the game you're in, in one of two ways, and can
   record the session as a padel activity. Hold UP while playing to change way.
-  - **Count points** – your match, point by point. Each match is a lap.
   - **Final scores** – a round at a time with all its courts, where you only enter
     how each match ended. The result, with how much each player's ELO changed, is
     shown for a few seconds before the next pairings. Each round is a lap.
+  - **Count points** – your match, point by point. Each match is a lap.
+
+| Button | With final scores |
+|---|---|
+| UP / DOWN | To another court, and past the last one to the next round |
+| START / tap a court | Enters its score, or edits the one it has |
+| BACK | End the activity, or leave |
 
 | Button | While counting points |
 |---|---|
@@ -20,16 +28,13 @@ A Connect IQ app for the Forerunner 265, written in Monkey C.
 | BACK | Takes back the last point. Without points: end the activity, or leave |
 | START | Saves the score when all points are played, otherwise opens the menu |
 
-| Button | With final scores |
-|---|---|
-| UP / DOWN | To another court, and past the last one to the next round |
-| START / tap a court | Enters its score. In a round that's done: on to the one being played |
-| BACK | End the activity, or leave |
-
 When entering a score, UP and DOWN (or tapping a half) give that team one more
 point and the other one less, and START saves it. The gray numbers before a match
-are the teams' ELO ratings. There's no ELO in games that don't track it. A score
-that's been entered can only be changed on the phone.
+are the teams' ELO ratings. There's no ELO in games that don't track it.
+
+Editing a score is all in orange, with the score it replaces. While counting points,
+it's **Edit last score** in the menu. The latest rounds can be edited, older ones only
+on the phone. In a Mexicano, the next round is drawn again if it hasn't started.
 
 The time is at the top and your heart rate at the bottom, whether or not an
 activity is recorded.
@@ -46,7 +51,7 @@ for those routes, and which stops working when you unlink the watch.
 
 Scores are kept on the watch until the website says what happened to them, so
 none are lost without a connection. A score that has already been entered on
-the phone is never replaced.
+the phone is never replaced, and an edit only replaces the score it was made from.
 
 Pinned stops are sent from the phone app once a watch is linked. The watch sorts
 them by itself. Where you are is only sent when you open the nearby stops, to find

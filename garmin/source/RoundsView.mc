@@ -33,6 +33,7 @@ class RoundsView extends WatchUi.View {
     function onShow() as Void {
         _timer.start(method(:onTick), TICK_MS, true);
         Pulse.start();
+        _rounds.linger();
         if (!_padel.isLoaded()) {
             _padel.refresh();
         }
@@ -105,6 +106,8 @@ class RoundsView extends WatchUi.View {
             footer = unsent + " unsent";
         } else if (_rounds.getCurrent() == null && !_padel.isFinished()) {
             footer = "Next round soon";
+        } else if (_padel.canScore() && hasScore(_rounds.getMatch())) {
+            footer = "START: edit";
         } else if (rests.size() > 0) {
             footer = "Rests: ";
             for (var i = 0; i < rests.size(); i++) {
@@ -112,6 +115,10 @@ class RoundsView extends WatchUi.View {
             }
         }
         Draw.line(dc, width / 2, height * 88 / 100, Graphics.FONT_XTINY, footer, width * 54 / 100, Draw.CENTERED);
+    }
+
+    private function hasScore(match as Dictionary?) as Boolean {
+        return match != null && match["score"] != null;
     }
 
     //! The court's name over the two teams. The only court gets the whole
@@ -198,7 +205,7 @@ class RoundsView extends WatchUi.View {
 }
 
 //! UP and DOWN go through the courts and on to the other rounds, START or a tap
-//! enters a score. Holding UP opens the menu.
+//! enters a score, or edits the one that's there. Holding UP opens the menu.
 class RoundsDelegate extends WatchUi.BehaviorDelegate {
     private var _padel as PadelGame;
     private var _rounds as PadelRounds;
@@ -226,13 +233,10 @@ class RoundsDelegate extends WatchUi.BehaviorDelegate {
         if (event.getKey() != WatchUi.KEY_ENTER) {
             return false;
         }
-        var round = _rounds.getRound();
-        if (round != null && !PadelRounds.isDone(round)) {
-            enterScore();
-        } else if (_rounds.getCurrent() != null) {
-            _rounds.showCurrent();
-        } else {
+        if (_rounds.getRound() == null) {
             onMenu();
+        } else {
+            enterScore();
         }
         return true;
     }
@@ -242,9 +246,7 @@ class RoundsDelegate extends WatchUi.BehaviorDelegate {
         var round = _rounds.getRound();
         if (court >= 0 && round != null && court < PadelRounds.matchesOf(round).size()) {
             _rounds.select(court);
-            if (!PadelRounds.isDone(round)) {
-                enterScore();
-            }
+            enterScore();
         }
         return true;
     }
@@ -269,8 +271,6 @@ class RoundsDelegate extends WatchUi.BehaviorDelegate {
         }
         if (!_padel.canScore()) {
             _padel.say("Only for hosts");
-        } else if (PadelRounds.isMatchDone(match)) {
-            _padel.say("Edit on the phone");
         } else {
             var view = new ScoreView(match, _padel.getPointsPerMatch(), _rounds.method(:save));
             WatchUi.pushView(view, new ScoreDelegate(view), WatchUi.SLIDE_LEFT);

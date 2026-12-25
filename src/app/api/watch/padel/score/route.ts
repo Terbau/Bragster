@@ -7,11 +7,16 @@ import { getWatchPadelGame } from "@/app/padel/_lib/watch";
 import { ZodError, z } from "zod";
 import { withWatchUser } from "../../_lib/handler";
 
-const ScoreSchema = z.object({
-  gameId: z.string().min(1),
-  matchId: z.string().min(1),
+const TeamScoresSchema = z.object({
   team1Score: z.number().int().min(0),
   team2Score: z.number().int().min(0),
+});
+
+const ScoreSchema = TeamScoresSchema.extend({
+  gameId: z.string().min(1),
+  matchId: z.string().min(1),
+  /** The score that's corrected, as the watch showed it */
+  replaces: TeamScoresSchema.optional(),
 });
 
 /** "scored" is when the match already had another score, which is kept */
@@ -25,7 +30,8 @@ const isRefusal = (error: unknown) =>
 
 /**
  * Saves a score and answers with what to play next. The watch can send a
- * score late or twice, so a score entered elsewhere is never replaced.
+ * score late or twice, so a score entered elsewhere is never replaced. A
+ * correction only replaces the score it was made from.
  *
  * It's a 200 also when the score isn't saved, with why in `result`. Without
  * internet, the phone can answer the watch with a 404 of its own, so the
@@ -35,12 +41,13 @@ export const POST = withWatchUser(async (request, { userId }) => {
   let result: Result = "saved";
   let playing: string | undefined;
   try {
-    const { gameId, matchId, ...score } = ScoreSchema.parse(
+    const { gameId, matchId, replaces, ...score } = ScoreSchema.parse(
       await readJson(request),
     );
     playing = gameId;
     await savePadelMatchScore(userId, gameId, matchId, score, {
       keepExisting: true,
+      replaces,
     });
   } catch (error) {
     if (error instanceof PadelMatchAlreadyScoredError) result = "scored";

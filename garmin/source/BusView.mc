@@ -1,6 +1,7 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Position;
+import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -12,14 +13,23 @@ class BusView extends WatchUi.View {
     //! And where you are is found again every this many
     private const LOCATE_TICKS = 6;
     private const ROWS = 4;
+    private const TO_SENTRUM = 0x55CCFF;
 
     private var _stops as BusStops;
     private var _timer as Timer.Timer = new Timer.Timer();
+    //! For the second line of a departure, as the built-in fonts are too big
+    private var _small as Graphics.VectorFont?;
     private var _ticks as Number = 0;
 
     function initialize(stops as BusStops) {
         View.initialize();
         _stops = stops;
+        if (Graphics has :getVectorFont) {
+            _small = Graphics.getVectorFont({
+                :face => ["RobotoCondensedRegular", "RobotoRegular"],
+                :size => System.getDeviceSettings().screenHeight * 7 / 100
+            });
+        }
     }
 
     function onShow() as Void {
@@ -142,19 +152,35 @@ class BusView extends WatchUi.View {
         dc.drawText(right, y, font, time, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var placeLeft = left + badgeWidth + width * 3 / 100;
+        var placeRight = right - timeWidth - width * 3 / 100;
+        var placeY = y;
+        var onLeft = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         var platform = Stops.text(departure["platform"]);
+        // Some are only a number, which would look like a line
+        if (platform.toNumber() != null) {
+            platform = "P" + platform;
+        }
         if (platform.length() > 0) {
-            // Some are only a number, which would look like a line
-            if (platform.toNumber() != null) {
-                platform = "P" + platform;
-            }
             platform += " ";
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(placeLeft, y, font, platform, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+
+        var sentrum = departure["sentrum"];
+        var small = _small;
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        if (sentrum != null && small != null) {
+            // Which way it goes, under where it ends up
+            var smallY = y + dc.getHeight() * 37 / 1000;
+            placeY -= dc.getHeight() * 27 / 1000;
+            dc.drawText(placeLeft, smallY, small, platform, onLeft);
+            var isTo = sentrum.equals("to");
+            dc.setColor(isTo ? TO_SENTRUM : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(placeLeft + dc.getTextWidthInPixels(platform, small), smallY, small, isTo ? "To sentrum" : "From sentrum", onLeft);
+        } else {
+            dc.drawText(placeLeft, y, font, platform, onLeft);
             placeLeft += dc.getTextWidthInPixels(platform, font);
         }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        Draw.line(dc, placeLeft, y, font, Stops.text(departure["to"]), right - timeWidth - width * 3 / 100 - placeLeft, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        Draw.line(dc, placeLeft, placeY, font, Stops.text(departure["to"]), placeRight - placeLeft, onLeft);
     }
 
     private function drawDots(dc as Dc, count as Number, index as Number) as Void {

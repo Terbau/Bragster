@@ -136,14 +136,25 @@ class PadelRounds {
         return _selected < matches.size() ? matches[_selected] : null;
     }
 
-    //! Saves the score of a court, and goes on to the next one without a score
+    //! Saves the score of a court, and goes on to the next one without a score.
+    //! After a correction in a round that was done, its result is shown for a
+    //! while like the first time.
     function save(match as Dictionary, bottom as Number) as Void {
         _padel.saveFinalScore(match, bottom);
         var round = getRound();
-        if (round != null && !isDone(round)) {
-            _selected = pickCourt(round);
+        if (round != null) {
+            if (isDone(round)) {
+                _wasPlaying = true;
+            } else {
+                _selected = pickCourt(round);
+            }
         }
         update(System.getTimer());
+    }
+
+    //! Keeps the result on the screen a while more, like after another view
+    function linger() as Void {
+        _readAt = System.getTimer();
     }
 
     static function matchesOf(round as Dictionary) as Array<Dictionary> {

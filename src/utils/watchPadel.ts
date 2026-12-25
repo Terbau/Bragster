@@ -18,8 +18,8 @@ import { type PadelMatchRating, padelPlayerKey } from "./padelStats";
 
 /** Enough to keep score for a while without a connection */
 const MAX_MATCHES = 8;
-/** The same for whole rounds, which can have many courts */
-const MAX_ROUND_MATCHES = 12;
+/** The same for whole rounds, together with the ones to correct scores in */
+const MAX_ROUND_MATCHES = 16;
 
 interface Match {
   id: string;
@@ -98,8 +98,8 @@ export interface WatchPadelGame {
   /** The match to show first, and the ones to go on to after it */
   matches: WatchPadelMatch[];
   /**
-   * The round that was played last, the one being played and the ones after
-   * it, to enter only the final scores of every court
+   * The rounds played last, the one being played and the ones after it, to
+   * enter only the final scores of every court, and to correct them
    */
   rounds: WatchPadelRound[];
   /** Set when the game is over */
@@ -163,16 +163,16 @@ export const buildWatchPadelGame = (
   );
   const ordered = [...next, ...othersNow];
 
-  // Every round before the current one has been played
-  const firstRound = Math.max(
-    0,
-    (currentIndex === -1 ? rounds.length : currentIndex) - 1,
+  // At least the last round, the current one and the next, also with many
+  // courts. The rounds before the current one have all been played.
+  const courts = rounds[0]?.matches.length || 1;
+  const played = currentIndex === -1 ? rounds.length : currentIndex;
+  const ahead = Math.min(
+    rounds.length - played,
+    Math.max(2, Math.floor(MAX_MATCHES / courts)),
   );
-  // At least the round after the current one, also with many courts
-  const roundCount = Math.max(
-    3,
-    Math.floor(MAX_ROUND_MATCHES / (rounds[0]?.matches.length || 1)),
-  );
+  const roundCount = Math.max(3, Math.floor(MAX_ROUND_MATCHES / courts));
+  const firstRound = Math.max(0, played + ahead - roundCount);
 
   const winner = status.isFinished ? getPadelStandings(game) : [];
   return {
@@ -185,7 +185,7 @@ export const buildWatchPadelGame = (
       ...toTeams(match),
       round: roundName(index),
     })),
-    rounds: rounds.slice(firstRound, firstRound + roundCount).map(
+    rounds: rounds.slice(firstRound, played + ahead).map(
       (round, index): WatchPadelRound => ({
         id: round.id,
         name: roundName(firstRound + index),

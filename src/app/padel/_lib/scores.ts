@@ -14,14 +14,21 @@ export class PadelMatchAlreadyScoredError extends Error {}
 /**
  * Saves the score of a match, as a user who has to host the game's space.
  * With `keepExisting`, a match that already has another score isn't changed,
- * for a watch that sends a score long after it was entered.
+ * for a watch that sends a score long after it was entered. A correction
+ * `replaces` the score it was made from, but not one entered since.
  */
 export const savePadelMatchScore = async (
   userId: string,
   gameId: string,
   matchId: string,
   input: z.infer<typeof PadelMatchScoreSchema>,
-  { keepExisting = false } = {},
+  {
+    keepExisting = false,
+    replaces,
+  }: {
+    keepExisting?: boolean;
+    replaces?: { team1Score: number; team2Score: number };
+  } = {},
 ) => {
   const { team1Score, team2Score } = PadelMatchScoreSchema.parse(input);
   const game = await getHostedGame(gameId, userId);
@@ -47,7 +54,12 @@ export const savePadelMatchScore = async (
       if (match.team1Score === team1Score && match.team2Score === team2Score) {
         return match;
       }
-      throw new PadelMatchAlreadyScoredError("The match already has a score");
+      const isExpected =
+        match.team1Score === replaces?.team1Score &&
+        match.team2Score === replaces?.team2Score;
+      if (!isExpected) {
+        throw new PadelMatchAlreadyScoredError("The match already has a score");
+      }
     }
     // A score for a match that was ended early brings it back
     const updated = await tx.padelMatch.update({

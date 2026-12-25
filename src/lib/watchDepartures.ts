@@ -1,3 +1,4 @@
+import { type RoutePlace, sentrumDirection } from "@/utils/sentrum";
 import { type TransportLine, transportColors } from "@/utils/transportColors";
 
 /**
@@ -29,9 +30,11 @@ query WatchDepartures($ids: [String]!, $count: Int!) {
       realtime
       cancellation
       expectedDepartureTime
+      stopPositionInPattern
       destinationDisplay { frontText }
       quay { publicCode }
       serviceJourney {
+        journeyPattern { quays { latitude longitude } }
         line {
           id
           publicCode
@@ -74,9 +77,14 @@ interface StopPlace {
     realtime: boolean;
     cancellation: boolean;
     expectedDepartureTime: string;
+    /** Which of the quays in its pattern this is */
+    stopPositionInPattern: number;
     destinationDisplay: { frontText: string | null } | null;
     quay: { publicCode: string | null } | null;
-    serviceJourney: { line: TransportLine & { publicCode: string | null } };
+    serviceJourney: {
+      journeyPattern: { quays: RoutePlace[] } | null;
+      line: TransportLine & { publicCode: string | null };
+    };
   }[];
 }
 
@@ -96,6 +104,8 @@ export interface WatchStop {
     live: boolean;
     /** Like "P1", if the stop has more than one platform */
     platform: string | null;
+    /** Whether it's on its way to or from the centre of Trondheim */
+    sentrum: "to" | "from" | null;
     /** The line's colours, like 0xe60000 */
     bg: number;
     fg: number;
@@ -134,6 +144,10 @@ export const toWatchStops = (
             at: Math.floor(Date.parse(call.expectedDepartureTime) / 1000),
             live: call.realtime,
             platform: hasPlatforms ? call.quay?.publicCode || null : null,
+            sentrum: sentrumDirection(
+              call.serviceJourney.journeyPattern?.quays ?? [],
+              call.stopPositionInPattern,
+            ),
             bg: colors.background,
             fg: colors.foreground,
           };

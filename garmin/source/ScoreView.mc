@@ -6,6 +6,7 @@ import Toybox.WatchUi;
 
 //! Picks the final score of a match that wasn't counted point by point. The
 //! teams always share all the points, so more to one is less to the other.
+//! A match that already has a score is edited, which is all in orange.
 class ScoreView extends WatchUi.View {
     typedef SaveCallback as Method(match as Dictionary, bottom as Number) as Void;
 
@@ -13,13 +14,17 @@ class ScoreView extends WatchUi.View {
     private var _points as Number;
     private var _bottom as Number;
     private var _onSave as SaveCallback;
+    //! The score to change, null when there's none yet
+    private var _before as Array<Number>?;
     private var _timer as Timer.Timer = new Timer.Timer();
 
     function initialize(match as Dictionary, points as Number, onSave as SaveCallback) {
         View.initialize();
         _match = match;
         _points = points;
-        _bottom = points / 2;
+        var before = match["score"] as Array<Number>?;
+        _before = before;
+        _bottom = before == null ? points / 2 : before[1];
         _onSave = onSave;
     }
 
@@ -53,12 +58,25 @@ class ScoreView extends WatchUi.View {
         Draw.clear(dc);
         var width = dc.getWidth();
         var height = dc.getHeight();
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        Draw.line(dc, width / 2, height * 12 / 100, Graphics.FONT_XTINY, Stops.text(_match["court"]), width * 58 / 100, Draw.CENTERED);
+        var before = _before;
+        var court = Stops.text(_match["court"]);
+        var color = before == null ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_ORANGE;
         PadelDraw.teams(dc, _match, _points - _bottom, _bottom);
-        PadelDraw.net(dc);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        Draw.line(dc, width / 2, height * 88 / 100, Graphics.FONT_XTINY, "START: save", width * 54 / 100, Draw.CENTERED);
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        if (before == null) {
+            Draw.line(dc, width / 2, height * 12 / 100, Graphics.FONT_XTINY, court, width * 58 / 100, Draw.CENTERED);
+            PadelDraw.net(dc);
+        } else {
+            Draw.line(dc, width / 2, height * 12 / 100, Graphics.FONT_XTINY, "Edit " + court, width * 58 / 100, Draw.CENTERED);
+            dc.setPenWidth(10);
+            dc.drawCircle(width / 2, height / 2, width / 2 - 5);
+            var barHeight = height * 9 / 100;
+            dc.fillRectangle(0, (height - barHeight) / 2, width, barHeight);
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            Draw.line(dc, width / 2, height / 2, Graphics.FONT_XTINY, "EDITING - was " + before[0] + "-" + before[1], width * 88 / 100, Draw.CENTERED);
+        }
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        Draw.line(dc, width / 2, height * 88 / 100, Graphics.FONT_XTINY, before == null ? "START: save" : "START: replace", width * 54 / 100, Draw.CENTERED);
         PadelDraw.status(dc);
     }
 }
