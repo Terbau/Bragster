@@ -99,8 +99,9 @@ import {
   setLocationTracking,
 } from "./location";
 import { addRecentPlace, type Place } from "./places";
-import { codespaceAt, codespaceOf, regionOf } from "./regions";
+import { codespaceAt, codespaceOf, regionAt, regionOf } from "./regions";
 import { getBusApproachPath } from "./route-shape";
+import { fetchRuterVehiclesNear } from "./ruter-vehicles";
 import {
   decodePolyline,
   getDistanceToStop,
@@ -108,6 +109,7 @@ import {
   type Sightline,
 } from "./sightline";
 import { getSightline, sightlineKey } from "./sightline-store";
+import { legLook } from "./transport-colors";
 import {
   type Coordinates,
   isTransit,
@@ -479,7 +481,8 @@ let vehicle: VehiclePosition | null = null;
 /** Every bus out around, to find one you got on instead of the planned */
 let activeVehicles: {
   at: number;
-  codespace: string;
+  /** Who runs them, and the trip they're compared to */
+  key: string;
   list: ActiveVehicle[];
 } | null = null;
 /** Recent fresh accurate GPS fixes for speed/heading & boarding inference */
@@ -891,8 +894,8 @@ function loadSightline(leg: TripLeg, calls: TripCall[]) {
   const { journeyId, fromPosition } = leg;
   const quayId = leg.from.quayId;
   if (!journeyId || fromPosition === null || !quayId) return null;
-  // Without knowing where the bus is, it's never known to be in sight
-  if (regionOf(journeyId) === "ruter") return null;
+  // It's never known where the metro is, so not when it's in sight either
+  if (regionOf(journeyId) === "ruter" && leg.mode === "metro") return null;
   const key = sightlineKey(quayId, fromPosition, calls);
   if (!key) return null;
   const known = sightlines.get(key);
@@ -1008,14 +1011,14 @@ async function getCorridorCongestion(
   ).catch(() => null);
   if (!quayCalls) return null;
 
-  // Only known when its operator sends where the vehicles are. With none of
-  // them known, every bus would look like it had stopped running.
+  // Only when all of its operator's vehicles are known, which for Ruter is
+  // just the ones nearby. The rest would look like they'd stopped running.
   const operator = `${codespaceOf(journeyId)}:`;
-  const activeJourneyIds = activeVehicles?.list.some((v) =>
-    v.journeyId.startsWith(operator),
-  )
-    ? new Set(activeVehicles.list.map((v) => v.journeyId))
-    : undefined;
+  const activeJourneyIds =
+    regionOf(journeyId) !== "ruter" &&
+    activeVehicles?.list.some((v) => v.journeyId.startsWith(operator))
+      ? new Set(activeVehicles.list.map((v) => v.journeyId))
+      : undefined;
   const value = estimateCorridorCongestion({
     calls,
     fromPosition,
@@ -1040,11 +1043,12 @@ async function matchActiveVehicles(
   currentRidingJourneyId: string | null,
   now: number,
 ) {
-  const vehicles = await getActiveVehicles(
-    location,
-    planned?.journeyId ?? null,
-    now,
-  );
+  // It isn't known where the metro is, so a bus driving next to it would look
+  // like the one you're on
+  const vehicles =
+    planned?.mode === "metro"
+      ? []
+      : await getActiveVehicles(location, planned, now);
   return updateVehicleTracker(vehicleTracker, vehicles, userTrack, now, {
     plannedJourneyId: planned?.journeyId ?? null,
     currentRidingJourneyId,
@@ -1389,8 +1393,11 @@ async function advance(location: DeviceLocation) {
   const checkNow = Date.now();
   const distToCurrentBus =
     accurate && bus ? metresBetween(location, bus) : null;
+  // Without Ruter's position for it, there's nothing to compare others with
+  const canVerifyRide = bus !== null || regionAt(location) !== "ruter";
   const shouldVerifyRide =
     accurate &&
+    canVerifyRide &&
     (distToCurrentBus === null ||
       distToCurrentBus > 180 ||
       (motion.isTransitSpeed && vehicleTracker.observations.size > 0));
@@ -1655,36 +1662,52 @@ async function watchBusAhead(
 }
 
 /**
- * Every vehicle out from who runs the buses here and who runs `journeyId`,
- * reused for a few seconds. Never caches transient errors as []. Ruter
- * doesn't send where its vehicles are, so there are none of them.
+ * Every vehicle out from who runs the buses here and who runs `leg`, reused
+ * for a few seconds. Of Ruter's, it's only the ones nearby, and the one of
+ * `leg`. Never caches transient errors as [].
  */
 async function getActiveVehicles(
   location: Coordinates,
-  journeyId: string | null,
+  leg: TripLeg | null,
   now: number,
 ) {
+  const journeyId = leg?.journeyId ?? null;
+  const own =
+    leg && journeyId
+      ? {
+          journeyId,
+          date: leg.date ?? todayLocalDate(now),
+          line: leg.line,
+          lineRef: leg.lineRef,
+          look: legLook(leg),
+        }
+      : null;
   const spaces = [
     ...new Set([
       codespaceAt(location),
       ...(journeyId ? [codespaceOf(journeyId)] : []),
     ]),
   ];
-  const codespace = spaces.join();
+  const key = `${spaces.join()}/${journeyId}`;
   if (
     activeVehicles &&
-    activeVehicles.codespace === codespace &&
+    activeVehicles.key === key &&
     now - activeVehicles.at < OTHER_VEHICLES_MS
   ) {
     return activeVehicles.list;
   }
   try {
     const lists = await Promise.all(
-      spaces.map((space) => fetchActiveVehicles(space).catch(() => null)),
+      spaces.map((space) =>
+        (regionOf(space) === "ruter"
+          ? fetchRuterVehiclesNear(location, own)
+          : fetchActiveVehicles(space)
+        ).catch(() => null),
+      ),
     );
     const merged = lists.flatMap((list) => list ?? []);
     if (merged.length > 0 || lists.some((list) => list !== null)) {
-      activeVehicles = { at: now, codespace, list: merged };
+      activeVehicles = { at: now, key, list: merged };
       return merged;
     }
   } catch {
@@ -3177,11 +3200,7 @@ export async function getNearbyBusesForSwitch(): Promise<
   if (!location) return [];
   const now = Date.now();
   const currentLeg = state.plan?.legs[state.legIndex] ?? null;
-  const vehicles = await getActiveVehicles(
-    location,
-    currentLeg?.journeyId ?? null,
-    now,
-  );
+  const vehicles = await getActiveVehicles(location, currentLeg, now);
   const motion = analyzeMotion(userTrack, now);
   return listNearbyVehicles(vehicles, location, now, {
     excludeJourneyId: state.isRiding ? currentLeg?.journeyId : null,

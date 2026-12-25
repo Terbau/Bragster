@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useColors } from "@/lib/color-scheme";
 import type { BusProgress, TripCall, VehiclePosition } from "@/lib/entur";
+import { vehicleEmoji, vehicleName } from "@/lib/journey-logic";
 import { getBusApproachPath, getCamera } from "@/lib/route-shape";
 import {
   getVisibleApproach,
@@ -21,6 +22,7 @@ import {
  */
 export function BusTripMap({
   line,
+  mode,
   calls,
   progress,
   vehicle,
@@ -29,6 +31,8 @@ export function BusTripMap({
   alightStop,
 }: {
   line: string;
+  /** Like "bus" or "tram" */
+  mode: string;
   calls: TripCall[];
   progress: BusProgress;
   vehicle: VehiclePosition | null;
@@ -187,7 +191,7 @@ export function BusTripMap({
             longitude: vehicle.longitude,
           },
           title: `Line ${line}`,
-          text: `🚌 ${line}`,
+          text: `${vehicleEmoji(mode)} ${line}`,
           textColor: "#000000",
           backgroundColor: "#facc15",
         },
@@ -246,7 +250,9 @@ export function BusTripMap({
         {vehicle && (
           <View className="flex-row items-center gap-1.5">
             <View className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
-            <Text className="text-xs text-muted-foreground">Live bus</Text>
+            <Text className="text-xs text-muted-foreground">
+              Live {vehicleName(mode).toLowerCase()}
+            </Text>
           </View>
         )}
         {busApproach && busApproach.length >= 2 && (

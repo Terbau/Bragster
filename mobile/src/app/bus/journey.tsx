@@ -117,8 +117,6 @@ import type {
   LegHistory,
   RouteOutlook,
 } from "@/lib/delay-history";
-import { getLastPlace } from "@/lib/last-place";
-import { regionAt } from "@/lib/regions";
 import { legColors, lookOf } from "@/lib/transport-colors";
 import {
   isTransit,
@@ -696,9 +694,7 @@ function DifferentBusPicker({ label = "I’m on a different bus" }: { label?: st
             </View>
           ) : buses.length === 0 ? (
             <Text className="py-1 text-center text-xs text-muted-foreground">
-              {regionAt(getLastPlace()) === "ruter"
-                ? "Ruter doesn’t share where its buses are, so they can’t be found here"
-                : "No active buses reporting GPS nearby"}
+              No active buses reporting GPS nearby
             </Text>
           ) : (
             buses.map(({ vehicle, distance }) => {
@@ -715,7 +711,9 @@ function DifferentBusPicker({ label = "I’m on a different bus" }: { label?: st
                 >
                   <LineBadge
                     line={vehicle.line ?? "?"}
-                    look={lookOf({ id: vehicle.lineRef }, vehicle)}
+                    look={
+                      vehicle.look ?? lookOf({ id: vehicle.lineRef }, vehicle)
+                    }
                   />
                   <View className="min-w-0 flex-1">
                     <Text className="text-sm font-medium" numberOfLines={1}>

@@ -455,8 +455,8 @@ async function loadSightline(
   calls: TripCall[],
   recompute = false,
 ) {
-  if (regionOf(bus.journeyId) === "ruter") {
-    // Ruter doesn't send where its buses are, so none is known to be in sight
+  if (regionOf(bus.journeyId) === "ruter" && bus.mode === "metro") {
+    // It's never known where the metro is, so not when it's in sight either
     setState({ sightlineStatus: "none" });
     return;
   }

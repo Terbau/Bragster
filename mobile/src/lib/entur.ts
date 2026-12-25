@@ -1,7 +1,8 @@
 /**
  * Entur's open APIs, with the stops, departures and vehicles of everyone who
  * runs public transport in Norway, like AtB and Ruter. Not all of them send
- * where their vehicles are: AtB does, and Ruter only sends the times.
+ * where their vehicles are: AtB does, and Ruter only sends the times, so its
+ * positions come from elsewhere, see `ruter-vehicles.ts`.
  * https://developer.entur.org
  */
 
@@ -11,11 +12,13 @@ import {
   enturGraphql,
   fetchWithTimeout,
   JOURNEY_PLANNER_URL,
+  metresBetween,
   parseSituations,
   type RawSituation,
   type ServiceSituation,
 } from "./bus-utils";
-import { codespaceOf, SEARCH_COUNTIES } from "./regions";
+import { codespaceOf, regionOf, SEARCH_COUNTIES } from "./regions";
+import { fetchRuterVehicle } from "./ruter-vehicles";
 import { type LineInfo, lookOf, type TransportLook } from "./transport-colors";
 
 const VEHICLES_URL = "https://api.entur.io/realtime/v2/vehicles/graphql";
@@ -134,6 +137,8 @@ export interface ActiveVehicle extends VehiclePosition {
   line?: string | null;
   /** Line ref like "ATB:Line:2_14", when Entur provides it */
   lineRef?: string | null;
+  /** Its colours, when they're known */
+  look?: TransportLook;
 }
 
 /** A recent or upcoming bus call observed at a quay, used to measure live corridor congestion */
@@ -647,6 +652,23 @@ export async function fetchVehicle(
   journeyId: string,
   date: string,
 ): Promise<VehiclePosition | null> {
+  const position =
+    regionOf(journeyId) === "ruter"
+      ? await fetchRuterVehicle(journeyId, date)
+      : await fetchEnturVehicle(journeyId, date);
+  if (
+    !position ||
+    Date.now() - position.updatedAt.getTime() > VEHICLE_MAX_AGE_MS
+  ) {
+    return null;
+  }
+  return position;
+}
+
+async function fetchEnturVehicle(
+  journeyId: string,
+  date: string,
+): Promise<VehiclePosition | null> {
   // Like "ATB" in "ATB:ServiceJourney:3_..."
   const codespace = codespaceOf(journeyId);
   const { vehicles } = await enturGraphql<VehicleData>(
@@ -667,15 +689,7 @@ export async function fetchVehicle(
           candidate.serviceJourney.date === date),
     )
     .sort((a, b) => Date.parse(b.lastUpdated) - Date.parse(a.lastUpdated))[0];
-  if (!vehicle) return null;
-  const position = toVehiclePosition(vehicle, true);
-  if (
-    !position ||
-    Date.now() - position.updatedAt.getTime() > VEHICLE_MAX_AGE_MS
-  ) {
-    return null;
-  }
-  return position;
+  return vehicle ? toVehiclePosition(vehicle, true) : null;
 }
 
 /**
@@ -838,6 +852,26 @@ export interface BusProgress {
   noLive: boolean;
 }
 
+/**
+ * 0-1, how far a vehicle has come between two stops, going by how far it is
+ * from each of them. Null when it isn't known where they are.
+ */
+function fractionBetween(
+  from: TripCall,
+  to: TripCall,
+  vehicle: Coordinates,
+): number | null {
+  if (from.latitude === null || from.longitude === null) return null;
+  if (to.latitude === null || to.longitude === null) return null;
+  const { latitude, longitude } = from;
+  const behind = metresBetween({ latitude, longitude }, vehicle);
+  const ahead = metresBetween(vehicle, {
+    latitude: to.latitude,
+    longitude: to.longitude,
+  });
+  return behind + ahead > 0 ? behind / (behind + ahead) : null;
+}
+
 /** When the bus left a stop, or should leave it */
 const departedAt = (call: TripCall) =>
   call.actualDeparture ?? call.expectedDeparture;
@@ -978,7 +1012,11 @@ export function getBusProgress(
   // Between the stop before yours and yours
   let fraction: number;
   if (vehicle && vehicleStopPos === previousStop.position) {
-    fraction = vehicle.progressToNext ?? 0;
+    // Not everyone sends how far it has come
+    fraction =
+      vehicle.progressToNext ??
+      fractionBetween(previousStop, stop, vehicle) ??
+      0;
   } else {
     const start = departedAt(previousStop).getTime();
     fraction = arrival > start ? (now - start) / (arrival - start) : 1;

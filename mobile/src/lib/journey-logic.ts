@@ -712,6 +712,9 @@ export function vehicleName(mode: string) {
   }
 }
 
+/** What a vehicle is shown as on the map, by its line number */
+export const vehicleEmoji = (mode: string) => (mode === "tram" ? "🚊" : "🚌");
+
 /** Like "Line 18 to Haugnessvingen" or "Walk to Studentersamfundet 2" */
 export function describeLeg(leg: TripLeg) {
   if (isTransit(leg)) return `Line ${leg.line} to ${placeName(leg.to)}`;

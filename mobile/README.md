@@ -42,8 +42,13 @@ work the same with AtB in Trøndelag and Ruter around Oslo. Nothing has to be ch
 - `src/lib/transport-colors.ts` has the official colours of both. Trains run in both
   areas, and get the colours of the one they're in. The watch has a copy in
   `src/utils/transportColors.ts` on the website, and a test keeps the two alike.
-- Ruter doesn't send Entur where its vehicles are, only when they come. So there's no
-  bus on the map, nothing is "in sight", and another bus you got on can't be found.
+- Ruter doesn't send Entur where its vehicles are, only when they come. Its buses and
+  trams are followed with `src/lib/ruter-vehicles.ts` instead, from the live stream
+  behind Ruter's own app. The metro isn't in it, so only its times are known.
+
+That stream isn't an official API. It only answers to app versions it knows, so when
+Ruter's buses disappear from the map, `client-version` in that file is likely too old.
+Everything then goes by the stop times until it's updated.
 
 ## Garmin watch
 

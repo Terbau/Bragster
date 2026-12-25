@@ -221,6 +221,7 @@ export default function TripScreen() {
       {progress && calls && (
         <BusTripMap
           line={bus.line}
+          mode={bus.mode ?? "bus"}
           calls={calls}
           progress={progress}
           vehicle={tracking.vehicle}

@@ -14,7 +14,11 @@ import type { RouteOutlook } from "@/lib/delay-history";
 import type { VehiclePosition } from "@/lib/entur";
 import type { FlexibleOption } from "@/lib/flexible-stop";
 import type { LaterPart, Stopover } from "@/lib/journey";
-import { describePattern } from "@/lib/journey-logic";
+import {
+  describePattern,
+  vehicleEmoji,
+  vehicleName,
+} from "@/lib/journey-logic";
 import { formatDuration } from "@/lib/journey-report";
 import type { Place } from "@/lib/places";
 import {
@@ -330,6 +334,7 @@ export function RouteMap({
 
   const activeLeg = plan.legs[legIndex];
   const liveLeg = plan.legs.slice(legIndex).find(isTransit) ?? activeLeg;
+  const liveMode = liveLeg?.mode ?? "bus";
 
   // The line numbers where you get on, live bus marker, and how much later the others are
   const annotations = [
@@ -353,8 +358,10 @@ export function RouteMap({
               latitude: vehicle.latitude,
               longitude: vehicle.longitude,
             },
-            title: liveLeg?.line ? `Line ${liveLeg.line}` : "Live bus",
-            text: `🚌 ${liveLeg?.line ?? ""}`.trim(),
+            title: liveLeg?.line
+              ? `Line ${liveLeg.line}`
+              : `Live ${vehicleName(liveMode).toLowerCase()}`,
+            text: `${vehicleEmoji(liveMode)} ${liveLeg?.line ?? ""}`.trim(),
             textColor: "#000000",
             backgroundColor: "#facc15",
           },
@@ -555,7 +562,9 @@ export function RouteMap({
         {vehicle && (
           <View className="flex-row items-center gap-1.5">
             <View className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
-            <Text className="text-xs text-muted-foreground">Live bus</Text>
+            <Text className="text-xs text-muted-foreground">
+              Live {vehicleName(liveMode).toLowerCase()}
+            </Text>
           </View>
         )}
         {busApproach && busApproach.length >= 2 && (
@@ -565,7 +574,7 @@ export function RouteMap({
               style={{ backgroundColor: APPROACH_COLOR }}
             />
             <Text className="text-xs text-muted-foreground">
-              Bus on its way
+              {vehicleName(liveMode)} on its way
             </Text>
           </View>
         )}
