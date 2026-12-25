@@ -2,13 +2,15 @@ import { useEffect, useRef } from "react";
 import { api } from "./api";
 import { useBusPreferences } from "./bus-preferences";
 import { useWatches } from "./queries";
+import { watchTrip } from "./watch-trip";
 
 /**
- * Keeps the pinned stops on a linked Garmin watch the same as on the phone.
- * Pinned stops are only kept on the phone, so without a watch they aren't
- * sent anywhere.
+ * Keeps the pinned stops on a linked Garmin watch the same as on the phone,
+ * and knows whether there's a watch to send a trip to.
+ * Both are only kept on the phone, so without a watch they aren't sent
+ * anywhere.
  */
-export function useSyncPinnedStops(isSignedIn: boolean) {
+export function useSyncWatch(isSignedIn: boolean) {
   const { loaded, favoriteStops } = useBusPreferences();
   const { data: watches } = useWatches({ enabled: isSignedIn });
   const hasWatch = isSignedIn && (watches?.length ?? 0) > 0;
@@ -16,6 +18,8 @@ export function useSyncPinnedStops(isSignedIn: boolean) {
     favoriteStops.map(({ id, name }) => ({ id, name })),
   );
   const synced = useRef<string | null>(null);
+
+  useEffect(() => watchTrip.setLinked(hasWatch), [hasWatch]);
 
   useEffect(() => {
     if (!hasWatch) {

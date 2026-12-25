@@ -88,5 +88,9 @@ export const getLinkedWatches = (userId: string) =>
     orderBy: { linkedAt: "asc" },
   });
 
-export const unlinkWatch = (userId: string, watchId: string) =>
-  prisma.watch.deleteMany({ where: { id: watchId, userId } });
+export const unlinkWatch = async (userId: string, watchId: string) => {
+  await prisma.watch.deleteMany({ where: { id: watchId, userId } });
+  if ((await prisma.watch.count({ where: { userId } })) === 0) {
+    await prisma.watchTrip.deleteMany({ where: { userId } });
+  }
+};

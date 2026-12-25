@@ -6,6 +6,7 @@ class MainMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Bragster"});
         addItem(new WatchUi.MenuItem("Next bus", "Pinned and nearby", :bus, null));
+        addItem(new WatchUi.MenuItem("My trip", "Followed on the phone", :trip, null));
         addItem(new WatchUi.MenuItem("Padel", "Keep the score", :padel, null));
     }
 }
@@ -19,6 +20,8 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (item.getId() == :bus) {
             var stops = new BusStops();
             WatchUi.pushView(new BusView(stops), new BusDelegate(stops), WatchUi.SLIDE_LEFT);
+        } else if (item.getId() == :trip) {
+            WatchUi.pushView(new TripView(), new TripDelegate(false), WatchUi.SLIDE_LEFT);
         } else if (Recorder.isRecording()) {
             Nav.openPadel(new PadelGame(), false);
         } else {

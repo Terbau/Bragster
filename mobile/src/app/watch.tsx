@@ -38,7 +38,7 @@ export default function WatchScreen() {
   const confirmUnlink = (watch: LinkedWatch) =>
     Alert.alert(
       "Unlink the watch?",
-      "It stops showing your buses and padel games until it's linked again.",
+      "It stops showing your buses, trips and padel games until it's linked again.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -57,7 +57,8 @@ export default function WatchScreen() {
     >
       <Text className="text-sm text-muted-foreground">
         With the Bragster app on your Garmin, you see the next buses from your
-        pinned stops and keep the score at padel from your wrist.
+        pinned stops, follow your trip and keep the score at padel from your
+        wrist.
       </Text>
 
       {watches.map((watch) => (

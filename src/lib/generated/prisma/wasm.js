@@ -146,6 +146,12 @@ exports.Prisma.PinnedBusStopScalarFieldEnum = {
   position: 'position'
 };
 
+exports.Prisma.WatchTripScalarFieldEnum = {
+  userId: 'userId',
+  state: 'state',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.ReceiptScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -337,6 +343,10 @@ exports.Prisma.SortOrder = {
   desc: 'desc'
 };
 
+exports.Prisma.JsonNullValueInput = {
+  JsonNull: Prisma.JsonNull
+};
+
 exports.Prisma.NullableJsonNullValueInput = {
   DbNull: Prisma.DbNull,
   JsonNull: Prisma.JsonNull
@@ -377,6 +387,7 @@ exports.Prisma.ModelName = {
   User: 'User',
   Watch: 'Watch',
   PinnedBusStop: 'PinnedBusStop',
+  WatchTrip: 'WatchTrip',
   Receipt: 'Receipt',
   ReceiptImage: 'ReceiptImage',
   ReceiptItemGroup: 'ReceiptItemGroup',

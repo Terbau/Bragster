@@ -109,7 +109,8 @@ import {
   type Sightline,
 } from "./sightline";
 import { getSightline, sightlineKey } from "./sightline-store";
-import { legLook } from "./transport-colors";
+import { legLook, lookColors } from "./transport-colors";
+import type { WatchTripState } from "./trip-sender";
 import {
   type Coordinates,
   isTransit,
@@ -128,6 +129,7 @@ import {
   type ChainAnchor,
   planChainByArrival,
 } from "./trip-chain";
+import { watchTrip } from "./watch-trip";
 import {
   analyzeMotion,
   createVehicleTracker,
@@ -653,6 +655,19 @@ function toActivityState(
   };
 }
 
+function toWatchState(step: JourneyStep, journey: Journey): WatchTripState {
+  const {
+    canSwitch: _switch,
+    canFinishStopover: _finish,
+    canStartTrip: _start,
+    vehicleMode: _mode,
+    ...shown
+  } = toActivityState(step, journey);
+  // The watch has a black screen
+  const lineColors = step.look ? lookColors(step.look, true) : null;
+  return { ...shown, lineColors };
+}
+
 /**
  * What past delays say about the next bus, when it shows it's less late
  * than it has usually been, like line 18 at Lerkendal that often looks on
@@ -751,6 +766,9 @@ async function updateStep() {
     alert !== null && journey.arrivedAt === null
       ? await sendBusAlert(alert)
       : false;
+  if (journey.arrivedAt === null) {
+    void watchTrip.update(toWatchState(step, journey));
+  }
   if (BusLiveActivity && state.isShowing && journey.arrivedAt === null) {
     const isShowing = await BusLiveActivity.updateJourney(
       journey.id,
@@ -2673,6 +2691,7 @@ async function finish(reached: Journey) {
   void saveJourney(null);
   // Immediately update StepCard so it shows "You're at ..." instead of stale step
   await updateStep();
+  if (state.step) void watchTrip.end(toWatchState(state.step, arrived));
 
   const report = await fetchBaselineAndBuildReport(arrived);
   setState({ report, isBuildingReport: false });
@@ -2683,6 +2702,12 @@ async function finish(reached: Journey) {
   addJourneyHistory(arrived, report);
 
   await updateStep();
+  if (state.step && state.journey?.id === journey.id) {
+    void watchTrip.end({
+      ...toWatchState(state.step, arrived),
+      detail: report.short,
+    });
+  }
   if (BusLiveActivity && state.step) {
     await BusLiveActivity.endJourney(
       journey.id,
@@ -3269,6 +3294,7 @@ export async function endJourney() {
   setState({ ...EMPTY, permission: state.permission });
   void saveJourney(null);
   void AsyncStorage.removeItem(LAST_JOURNEY_KEY).catch(() => {});
+  if (journey) void watchTrip.end(null);
   if (journey && BusLiveActivity) {
     await BusLiveActivity.endJourney(journey.id).catch(() => {});
   }

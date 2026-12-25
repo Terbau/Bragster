@@ -114,6 +114,11 @@ module Stops {
         if (minutes < 60) {
             return minutes + " min";
         }
+        return clockText(at);
+    }
+
+    //! Like "14:32"
+    function clockText(at as Number) as String {
         var time = Gregorian.info(new Time.Moment(at), Time.FORMAT_SHORT);
         return Lang.format("$1$:$2$", [
             (time.hour as Number).format("%02d"),

@@ -32,6 +32,7 @@ model User {
   padelPlayerLinks   PadelPlayerLink[]
   watches            Watch[]
   pinnedBusStops     PinnedBusStop[]
+  watchTrip          WatchTrip?
 }
 
 // A Garmin watch with the app in garmin/. It makes up its own sign in: it asks
@@ -66,6 +67,17 @@ model PinnedBusStop {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, stopId])
+}
+
+// The trip being followed in the phone app, for the user's watch. Only while
+// it lasts, and only with a watch linked, see src/lib/watchTrip.ts.
+model WatchTrip {
+  userId    String   @id
+  // What the phone's Live Activity shows, like what to do now
+  state     Json
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // All below represents a receipt and its items. They are the models for the

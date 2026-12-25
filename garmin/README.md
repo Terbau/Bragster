@@ -8,6 +8,10 @@ A Connect IQ app for the Forerunner 265, written in Monkey C.
   Lines are in AtB's or Ruter's own colours.
   In Trondheim, it also says whether a bus goes to sentrum (blue) or comes from it
   (gray), worked out from its route in `src/utils/sentrum.ts`.
+- **My trip** – the trip you follow in the phone app, like on its Lock Screen: where to
+  walk, which bus to take, when to get off, and countdowns to them. The ring around
+  the screen fills up as the bus gets closer. During a trip, the glance shows it too,
+  and opens it.
 - **Padel** – keeps the score of the game you're in, in one of two ways, and can
   record the session as a padel activity. Hold UP while playing to change way.
   - **Final scores** – a round at a time with all its courts, where you only enter
@@ -56,6 +60,10 @@ the phone is never replaced, and an edit only replaces the score it was made fro
 Pinned stops are sent from the phone app once a watch is linked. The watch sorts
 them by itself. Where you are is only sent when you open the nearby stops, to find
 them, and isn't stored.
+
+The phone sends a trip when something changes, and at least every minute. The watch
+fetches it every 8 seconds while it's on the screen, and says when it was last sent if
+that was more than 3 minutes ago.
 
 Departures from nearby stops are fetched for the stop on the screen and the one
 after it, not for the whole list.

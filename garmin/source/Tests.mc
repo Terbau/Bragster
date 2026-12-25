@@ -441,3 +441,29 @@ function keepsTheBiggestGame(logger as Test.Logger) as Boolean {
     Test.assertEqual(new PadelGame().getRounds().size(), 3);
     return true;
 }
+
+(:test)
+function countsDownATrip(logger as Test.Logger) as Boolean {
+    Application.Storage.clearValues();
+    var now = Time.now().value();
+    var trip = {"step" => "wait", "headline" => "Hallset", "at" => now, "progressStart" => now - 30, "progressEnd" => now + 90};
+    Test.assertEqual(Trip.receive({"stops" => [], "trip" => trip} as Dictionary)["headline"], "Hallset");
+    Test.assertEqual(Trip.cached()["headline"], "Hallset");
+    Test.assertEqual(Trip.countdownText(now - 5), "0:00");
+    var text = Trip.countdownText(now + 125);
+    Test.assert(text.equals("2:05") || text.equals("2:04"));
+    Test.assertEqual(Trip.countdownText(now + 3730).length(), 7);
+    Test.assertEqual(Trip.minutesText(now + 30), "<1 min");
+    Test.assertEqual(Trip.minutesText(now + 3910), "1 h 5 min");
+    var part = Trip.progress(trip as Dictionary) as Float;
+    Test.assert(part > 0.24 && part < 0.28);
+    // One from a while ago can be over
+    trip["at"] = now - 700;
+    Trip.receive({"trip" => trip} as Dictionary);
+    Test.assert(Trip.cached() == null);
+    trip["at"] = now;
+    Trip.receive({"trip" => trip} as Dictionary);
+    Test.assert(Trip.receive({"trip" => null} as Dictionary) == null);
+    Test.assert(Trip.cached() == null);
+    return true;
+}

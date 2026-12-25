@@ -56,6 +56,10 @@ The watch app is in [`garmin/`](../garmin/README.md). Link the watch under
 **Profile → Garmin watch**, which also starts sending your pinned stops to the website
 for it.
 
+A trip you follow is also sent there while it lasts, with the same texts and times as on
+the Lock Screen, see `src/lib/trip-sender.ts`. It's what to do now, not where you are, and
+it's deleted when the trip ends. Without a linked watch, nothing is sent.
+
 Bus and trip alerts are sent as normal notifications when the phone is locked or in
 another app, since a Garmin doesn't get a Live Activity's alerts. Turn it off under
 **Bus settings → Alerts on your watch**. The watch also has to show notifications from

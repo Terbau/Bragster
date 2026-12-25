@@ -38,6 +38,9 @@ class BragsterApp extends Application.AppBase {
             return [new PairView(), new WatchUi.BehaviorDelegate()];
         }
         if (_isFromGlance) {
+            if (Trip.cached() != null) {
+                return [new TripView(), new TripDelegate(true)];
+            }
             // The glance shows buses, so that's what was tapped
             var stops = new BusStops();
             return [new BusView(stops), new BusDelegate(stops)];
