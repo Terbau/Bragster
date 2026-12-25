@@ -1,7 +1,6 @@
 import Toybox.Activity;
 import Toybox.ActivityRecording;
 import Toybox.Lang;
-import Toybox.Sensor;
 
 //! Records the padel session as an activity, in place of Garmin's own padel
 //! activity, which can't run at the same time as an app
@@ -16,7 +15,7 @@ module Recorder {
         if (_session != null) {
             return;
         }
-        Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
+        Pulse.start();
         var session = ActivityRecording.createSession({
             :name => "Padel",
             :sport => Activity.SPORT_RACKET,
@@ -54,6 +53,6 @@ module Recorder {
 
     function close() as Void {
         _session = null;
-        Sensor.setEnabledSensors([] as Array<Sensor.SensorType>);
+        Pulse.stop();
     }
 }

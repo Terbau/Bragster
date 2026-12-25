@@ -7,7 +7,8 @@ import Toybox.WatchUi;
 //! The court from where you stand: the opponents on the other side of the net
 //! at the top, your own team at the bottom
 class PadelView extends WatchUi.View {
-    private const TICK_MS = 3000;
+    private const TICK_MS = 1000;
+    private const REFRESH_MS = 120000;
 
     private var _padel as PadelGame;
     private var _timer as Timer.Timer = new Timer.Timer();
@@ -19,6 +20,7 @@ class PadelView extends WatchUi.View {
 
     function onShow() as Void {
         _timer.start(method(:onTick), TICK_MS, true);
+        Pulse.start();
         // After a menu, it's only fetched when there's nothing to show
         if (!_padel.isLoaded()) {
             _padel.refresh();
@@ -27,107 +29,48 @@ class PadelView extends WatchUi.View {
 
     function onHide() as Void {
         _timer.stop();
+        Pulse.stop();
     }
 
     function onTick() as Void {
-        _padel.tick();
-        // So a notice goes away again
+        _padel.tick(REFRESH_MS);
+        // For the clock and heart rate, and so a notice goes away again
         WatchUi.requestUpdate();
     }
 
     function onUpdate(dc as Dc) as Void {
         Draw.clear(dc);
-        var game = _padel.getGame();
         var match = _padel.getMatch();
-        if (match != null) {
-            drawMatch(dc, game as Dictionary, match);
-        } else if (game == null) {
-            var notice = _padel.getNotice();
-            if (notice != null) {
-                Draw.message(dc, "Padel", notice);
-            } else if (_padel.isLoaded()) {
-                Draw.message(dc, "No game now", "Start one in the Bragster app, and it shows up here");
-            } else {
-                Draw.message(dc, "Padel", "Loading...");
-            }
-        } else if (game["finished"] instanceof Dictionary) {
-            drawResult(dc, game["finished"] as Dictionary);
+        if (match == null) {
+            PadelDraw.noMatch(dc, _padel);
         } else {
-            Draw.message(dc, "Well played", _padel.getUnsentCount() > 0
-                ? "The score is sent when the phone is connected"
-                : "Waiting for the next round");
+            drawMatch(dc, _padel.getGame() as Dictionary, match);
         }
-        drawRecording(dc);
+        PadelDraw.status(dc);
     }
 
     private function drawMatch(dc as Dc, game as Dictionary, match as Dictionary) as Void {
         var width = dc.getWidth();
         var height = dc.getHeight();
         var center = width / 2;
-        var isMine = match["mine"] == true;
-        var isComplete = _padel.isComplete();
+        var isResting = game["sittingOut"] == true && match["mine"] != true;
+        PadelDraw.header(dc, _padel, isResting ? "You rest" : Stops.text(match["round"]));
+        PadelDraw.teams(dc, match, _padel.countPoints("t"), _padel.countPoints("b"));
 
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        var notice = _padel.getNotice();
-        var header = Stops.text(match["round"]);
-        if (notice != null) {
-            dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
-            header = notice;
-        } else if (game["sittingOut"] == true && !isMine) {
-            header = "You rest";
-        }
-        Draw.line(dc, center, height * 11 / 100, Graphics.FONT_XTINY, header, width * 58 / 100, Draw.CENTERED);
-
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        Draw.line(dc, center, height * 21 / 100, Graphics.FONT_XTINY, names(match["top"]), width * 78 / 100, Draw.CENTERED);
-        dc.drawText(center, height * 36 / 100, Graphics.FONT_NUMBER_MEDIUM, _padel.countPoints("t").toString(), Draw.CENTERED);
-
-        // Your own team stands out
-        dc.setColor(isMine ? Graphics.COLOR_GREEN : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(center, height * 65 / 100, Graphics.FONT_NUMBER_MEDIUM, _padel.countPoints("b").toString(), Draw.CENTERED);
-        Draw.line(dc, center, height * 80 / 100, Graphics.FONT_XTINY, names(match["bottom"]), width * 78 / 100, Draw.CENTERED);
-
-        if (isComplete) {
+        if (_padel.isComplete()) {
             var barHeight = height * 11 / 100;
             dc.setColor(Graphics.COLOR_DK_GREEN, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(0, height / 2 - barHeight / 2, width, barHeight);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             Draw.line(dc, center, height / 2, Graphics.FONT_XTINY, "START: save   BACK: undo", width * 92 / 100, Draw.CENTERED);
         } else {
-            dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(3);
-            dc.drawLine(width * 12 / 100, height / 2, width * 88 / 100, height / 2);
+            PadelDraw.net(dc);
         }
 
         var unsent = _padel.getUnsentCount();
         dc.setColor(unsent > 0 ? Graphics.COLOR_YELLOW : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         var footer = unsent > 0 ? unsent + " unsent" : Stops.text(match["court"]);
-        Draw.line(dc, center, height * 90 / 100, Graphics.FONT_XTINY, footer, width * 50 / 100, Draw.CENTERED);
-    }
-
-    private function drawResult(dc as Dc, result as Dictionary) as Void {
-        var text = Stops.text(result["points"]) + " points";
-        if (result["rank"] != null) {
-            text += "\nYou came number " + Stops.text(result["rank"]);
-        }
-        Draw.message(dc, Stops.text(result["winner"]) + " won", text);
-    }
-
-    private function drawRecording(dc as Dc) as Void {
-        if (Recorder.isRecording()) {
-            dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(dc.getWidth() / 2, dc.getHeight() * 4 / 100, 5);
-        }
-    }
-
-    private function names(team as Object?) as String {
-        var result = "";
-        if (team instanceof Array) {
-            for (var i = 0; i < team.size(); i++) {
-                result += (i > 0 ? " / " : "") + Stops.text(team[i]);
-            }
-        }
-        return result;
+        Draw.line(dc, center, height * 88 / 100, Graphics.FONT_XTINY, footer, width * 50 / 100, Draw.CENTERED);
     }
 }
 
@@ -184,15 +127,31 @@ class PadelDelegate extends WatchUi.BehaviorDelegate {
     }
 
     private function openMenu() as Void {
+        PadelMenu.open(_padel, false);
+    }
+
+    private function openStopMenu() as Void {
+        WatchUi.pushView(new StopMenu(), new StopMenuDelegate(), WatchUi.SLIDE_UP);
+    }
+}
+
+module PadelMenu {
+    //! `isFinalOnly` is when points aren't counted, see RoundsView
+    function open(padel as PadelGame, isFinalOnly as Boolean) as Void {
         var menu = new WatchUi.Menu2({:title => "Padel"});
-        if (_padel.getMatch() != null && _padel.canScore()) {
-            menu.addItem(new WatchUi.MenuItem("Enter score", "If you didn't count", :enter, null));
-        }
-        if (_padel.getMatches().size() > 1) {
-            menu.addItem(new WatchUi.MenuItem("Other match", null, :other, null));
-        }
-        if (_padel.hasPoints()) {
-            menu.addItem(new WatchUi.MenuItem("Reset points", null, :reset, null));
+        if (isFinalOnly) {
+            menu.addItem(new WatchUi.MenuItem("Count points", "Instead of final scores", :count, null));
+        } else {
+            if (padel.getMatch() != null && padel.canScore()) {
+                menu.addItem(new WatchUi.MenuItem("Enter score", "If you didn't count", :enter, null));
+            }
+            if (padel.getMatches().size() > 1) {
+                menu.addItem(new WatchUi.MenuItem("Other match", null, :other, null));
+            }
+            if (padel.hasPoints()) {
+                menu.addItem(new WatchUi.MenuItem("Reset points", null, :reset, null));
+            }
+            menu.addItem(new WatchUi.MenuItem("Final scores only", "For all courts", :final, null));
         }
         menu.addItem(new WatchUi.MenuItem("Refresh", null, :refresh, null));
         if (Recorder.isRecording()) {
@@ -200,15 +159,11 @@ class PadelDelegate extends WatchUi.BehaviorDelegate {
         } else {
             menu.addItem(new WatchUi.MenuItem("Record activity", null, :record, null));
         }
-        if (_padel.hasPoints()) {
+        if (!isFinalOnly && padel.hasPoints()) {
             // BACK takes back points, so this is the way out
             menu.addItem(new WatchUi.MenuItem("Leave", "Keeps the points", :leave, null));
         }
-        WatchUi.pushView(menu, new PadelMenuDelegate(_padel), WatchUi.SLIDE_UP);
-    }
-
-    private function openStopMenu() as Void {
-        WatchUi.pushView(new StopMenu(), new StopMenuDelegate(), WatchUi.SLIDE_UP);
+        WatchUi.pushView(menu, new PadelMenuDelegate(padel), WatchUi.SLIDE_UP);
     }
 }
 
@@ -223,12 +178,18 @@ class PadelMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as MenuItem) as Void {
         var id = item.getId();
         if (id == :enter) {
-            var view = new ScoreView(_padel);
+            var view = new ScoreView(_padel.getMatch() as Dictionary, _padel.getPointsPerMatch(), _padel.method(:saveScore));
             WatchUi.switchToView(view, new ScoreDelegate(view), WatchUi.SLIDE_LEFT);
             return;
         }
         if (id == :end) {
             WatchUi.switchToView(new StopMenu(), new StopMenuDelegate(), WatchUi.SLIDE_LEFT);
+            return;
+        }
+        if (id == :count || id == :final) {
+            PadelSettings.setFinalOnly(id == :final);
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            Nav.openPadel(_padel, true);
             return;
         }
         if (id == :other) {

@@ -20,13 +20,21 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             var stops = new BusStops();
             WatchUi.pushView(new BusView(stops), new BusDelegate(stops), WatchUi.SLIDE_LEFT);
         } else if (Recorder.isRecording()) {
-            Nav.openPadel(false);
+            Nav.openPadel(new PadelGame(), false);
         } else {
-            var menu = new WatchUi.Menu2({:title => "Padel"});
-            menu.addItem(new WatchUi.MenuItem("Record activity", "And keep the score", :record, null));
-            menu.addItem(new WatchUi.MenuItem("Score only", null, :score, null));
-            WatchUi.pushView(menu, new PadelStartDelegate(), WatchUi.SLIDE_LEFT);
+            WatchUi.pushView(new PadelStartMenu(), new PadelStartDelegate(), WatchUi.SLIDE_LEFT);
         }
+    }
+}
+
+//! How to keep score. Starts at what was picked the last time.
+class PadelStartMenu extends WatchUi.Menu2 {
+    function initialize() {
+        Menu2.initialize({:title => "Padel"});
+        addItem(new WatchUi.MenuItem("Count points", "During the match", :count, null));
+        addItem(new WatchUi.MenuItem("Final scores", "After each round", :final, null));
+        addItem(new WatchUi.ToggleMenuItem("Record activity", null, :record, PadelSettings.isRecordOn(), null));
+        setFocus(PadelSettings.isFinalOnly() ? 1 : 0);
     }
 }
 
@@ -36,19 +44,51 @@ class PadelStartDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as MenuItem) as Void {
-        if (item.getId() == :record) {
+        if (item instanceof WatchUi.ToggleMenuItem) {
+            PadelSettings.setRecordOn(item.isEnabled());
+            return;
+        }
+        PadelSettings.setFinalOnly(item.getId() == :final);
+        if (PadelSettings.isRecordOn()) {
             Recorder.start();
         }
-        Nav.openPadel(true);
+        Nav.openPadel(new PadelGame(), true);
+    }
+}
+
+//! What was picked in the menus, kept for the next time
+module PadelSettings {
+    const FINAL_KEY = "padelFinalOnly";
+    const RECORD_KEY = "padelRecord";
+
+    function isFinalOnly() as Boolean {
+        return Application.Storage.getValue(FINAL_KEY) == true;
+    }
+
+    function setFinalOnly(isOn as Boolean) as Void {
+        Application.Storage.setValue(FINAL_KEY, isOn);
+    }
+
+    function isRecordOn() as Boolean {
+        return Application.Storage.getValue(RECORD_KEY) == true;
+    }
+
+    function setRecordOn(isOn as Boolean) as Void {
+        Application.Storage.setValue(RECORD_KEY, isOn);
     }
 }
 
 //! Moving between the views
 module Nav {
-    function openPadel(isReplacing as Boolean) as Void {
-        var game = new PadelGame();
-        var view = new PadelView(game);
-        var delegate = new PadelDelegate(game);
+    function openPadel(padel as PadelGame, isReplacing as Boolean) as Void {
+        var view = new PadelView(padel) as WatchUi.View;
+        var delegate = new PadelDelegate(padel) as WatchUi.BehaviorDelegate;
+        if (PadelSettings.isFinalOnly()) {
+            var rounds = new PadelRounds(padel);
+            var roundsView = new RoundsView(padel, rounds);
+            view = roundsView;
+            delegate = new RoundsDelegate(padel, rounds, roundsView);
+        }
         if (isReplacing) {
             WatchUi.switchToView(view, delegate, WatchUi.SLIDE_LEFT);
         } else {

@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Lang;
 import Toybox.Position;
+import Toybox.System;
 import Toybox.Test;
 import Toybox.Time;
 
@@ -38,6 +39,41 @@ module Tests {
         for (var i = 0; i < points.length(); i++) {
             padel.addPoint(points.substring(i, i + 1) as String);
         }
+    }
+
+    function court(id as String, bottomIsTeam1 as Boolean, isMine as Boolean, score as Array<Number>?, change as Array<Number>?) as Dictionary {
+        var court = match(id, bottomIsTeam1);
+        court["mine"] = isMine;
+        court["score"] = score;
+        court["skipped"] = false;
+        court["rating"] = [1010, 990];
+        court["change"] = change;
+        return court;
+    }
+
+    function round(id as String, courts as Array<Dictionary>) as Dictionary {
+        return {"id" => id, "name" => id, "rests" => [], "matches" => courts};
+    }
+
+    //! Two courts in each round, and you're at the second one
+    function openRounds() as PadelGame {
+        var padel = open(true);
+        padel.onGame(200, {"game" => gameWith([
+            round("r1", [court("a", true, false, null, null), court("b", false, true, null, null)]),
+            round("r2", [court("c", true, false, null, null), court("d", true, true, null, null)])
+        ], null)} as Dictionary);
+        return padel;
+    }
+
+    function gameWith(rounds as Array<Dictionary>, finished as Dictionary?) as Dictionary {
+        return {
+            "id" => "game",
+            "points" => 16,
+            "canScore" => true,
+            "matches" => [],
+            "rounds" => rounds,
+            "finished" => finished
+        } as Dictionary;
     }
 
     function queue() as Array<Dictionary> {
@@ -83,7 +119,7 @@ function savesTheScoreTheRightWay(logger as Test.Logger) as Boolean {
 (:test)
 function survivesBeingClosed(logger as Test.Logger) as Boolean {
     var padel = Tests.open(true);
-    padel.saveScore(1);
+    padel.saveScore(padel.getMatch() as Dictionary, 1);
     Tests.play(padel, "tb");
     var again = new PadelGame();
     Test.assertEqual(again.getMatch()["id"], "m2");
@@ -95,7 +131,7 @@ function survivesBeingClosed(logger as Test.Logger) as Boolean {
 (:test)
 function keepsUnsentScores(logger as Test.Logger) as Boolean {
     var padel = Tests.open(true);
-    padel.saveScore(1);
+    padel.saveScore(padel.getMatch() as Dictionary, 1);
     // No phone, no internet, a server error, and something else's page
     padel.onScore(-104, null);
     padel.onScore(404, null);
@@ -213,5 +249,122 @@ function keepsTheStopYouWentOnTo(logger as Test.Logger) as Boolean {
     stops.setLocation(new Position.Location({:latitude => 63.441, :longitude => 10.39, :format => :degrees}));
     stops.onPinned(200, {"stops" => list} as Dictionary);
     Test.assertEqual(stops.getStop()["name"], "Middle");
+    return true;
+}
+
+(:test)
+function entersEveryCourtAndGoesOn(logger as Test.Logger) as Boolean {
+    var padel = Tests.openRounds();
+    var rounds = new PadelRounds(padel);
+    // Your own court first, then the other one
+    Test.assertEqual(rounds.getMatch()["id"], "b");
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    Test.assertEqual(rounds.getMatch()["id"], "a");
+    Test.assertEqual(rounds.getRound()["id"], "r1");
+    rounds.save(rounds.getMatch() as Dictionary, 9);
+    var queue = Tests.queue();
+    Test.assertEqual(queue.size(), 2);
+    // At b, team 2 is at the bottom
+    Test.assertEqual(queue[0]["team1Score"], 6);
+    Test.assertEqual(queue[0]["team2Score"], 10);
+    Test.assertEqual(queue[1]["team1Score"], 9);
+
+    // The result waits for the ratings, and is then shown for a while
+    var now = System.getTimer();
+    rounds.update(now + 7000);
+    Test.assertEqual(rounds.getRound()["id"], "r1");
+    padel.onScore(200, {"result" => "saved", "game" => null} as Dictionary);
+    padel.onScore(200, {"result" => "saved", "game" => Tests.gameWith([
+        Tests.round("r1", [Tests.court("a", true, false, [7, 9], [-3, 3]), Tests.court("b", false, true, [6, 10], [-8, 8])]),
+        Tests.round("r2", [Tests.court("c", true, false, null, null), Tests.court("d", true, true, null, null)])
+    ], null)} as Dictionary);
+    rounds.update(now + 7500);
+    Test.assertEqual(rounds.getRound()["id"], "r1");
+    rounds.update(now + 13500);
+    Test.assertEqual(rounds.getRound()["id"], "r2");
+    Test.assertEqual(rounds.getMatch()["id"], "d");
+    return true;
+}
+
+(:test)
+function goesOnWithoutAConnection(logger as Test.Logger) as Boolean {
+    var padel = Tests.openRounds();
+    var rounds = new PadelRounds(padel);
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    var now = System.getTimer();
+    rounds.update(now + 7900);
+    rounds.update(now + 14000);
+    Test.assertEqual(rounds.getRound()["id"], "r2");
+    // And it's all there after the app was closed
+    var again = new PadelRounds(new PadelGame());
+    Test.assertEqual(again.getRound()["id"], "r2");
+    again.move(-1);
+    again.move(-1);
+    Test.assertEqual(again.getRound()["id"], "r1");
+    Test.assertEqual((again.getMatch()["score"] as Array<Number>)[1], 10);
+    return true;
+}
+
+(:test)
+function staysAtARoundYouLookBackAt(logger as Test.Logger) as Boolean {
+    var padel = Tests.openRounds();
+    var rounds = new PadelRounds(padel);
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    rounds.showCurrent();
+    Test.assertEqual(rounds.getMatch()["id"], "d");
+    rounds.move(-1);
+    rounds.move(-1);
+    Test.assertEqual(rounds.getMatch()["id"], "b");
+    rounds.update(System.getTimer() + 100000);
+    Test.assertEqual(rounds.getRound()["id"], "r1");
+    rounds.move(1);
+    Test.assertEqual(rounds.getMatch()["id"], "c");
+    return true;
+}
+
+(:test)
+function waitsForTheMexicanoDraw(logger as Test.Logger) as Boolean {
+    var padel = Tests.open(true);
+    var played = Tests.round("r1", [Tests.court("a", true, true, null, null)]);
+    padel.onGame(200, {"game" => Tests.gameWith([played], null)} as Dictionary);
+    var rounds = new PadelRounds(padel);
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    var now = System.getTimer();
+    // The next round isn't known before the server has the score
+    rounds.update(now + 7900);
+    rounds.update(now + 60000);
+    Test.assertEqual(rounds.getRound()["id"], "r1");
+    played = Tests.round("r1", [Tests.court("a", true, true, [6, 10], [-8, 8])]);
+    var next = Tests.round("r2", [Tests.court("b", true, true, null, null)]);
+    padel.onScore(200, {"result" => "saved", "game" => Tests.gameWith([played, next], null)} as Dictionary);
+    rounds.update(now + 61000);
+    Test.assertEqual(rounds.getRound()["id"], "r2");
+    return true;
+}
+
+(:test)
+function endsWithTheFinalResult(logger as Test.Logger) as Boolean {
+    var padel = Tests.open(true);
+    padel.onGame(200, {"game" => Tests.gameWith([Tests.round("r1", [Tests.court("a", true, true, null, null)])], null)} as Dictionary);
+    var rounds = new PadelRounds(padel);
+    rounds.save(rounds.getMatch() as Dictionary, 10);
+    var now = System.getTimer();
+    var last = Tests.round("r1", [Tests.court("a", true, true, [6, 10], [-8, 8])]);
+    padel.onScore(200, {"result" => "saved", "game" => Tests.gameWith([last], {"winner" => "Cy"} as Dictionary)} as Dictionary);
+    rounds.update(now + 1000);
+    Test.assert(rounds.getRound() != null);
+    rounds.update(now + 7100);
+    Test.assert(rounds.getRound() == null);
+    // Back to the ratings of the last round, for as long as you like
+    rounds.move(-1);
+    rounds.update(now + 90000);
+    Test.assertEqual(rounds.getRound()["id"], "r1");
+    // Someone adds more rounds
+    rounds.move(1);
+    padel.onGame(200, {"game" => Tests.gameWith([Tests.round("r9", [Tests.court("z", true, true, null, null)])], null)} as Dictionary);
+    rounds.update(now + 91000);
+    Test.assertEqual(rounds.getRound()["id"], "r9");
     return true;
 }

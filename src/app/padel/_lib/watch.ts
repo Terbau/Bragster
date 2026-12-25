@@ -1,7 +1,9 @@
 import { prisma } from "@/prisma";
 import { padelGameInclude } from "@/types/padel";
 import { getPadelGameStatus } from "@/utils/padel";
+import { buildPadelMatchRatings } from "@/utils/padelStats";
 import { type WatchPadelGame, buildWatchPadelGame } from "@/utils/watchPadel";
+import { getAllPadelGames } from "./players";
 import { canHostPadel, getPadelSpaceRole } from "./server";
 
 /** A game that hasn't been touched for this long isn't being played */
@@ -43,12 +45,22 @@ export const getWatchPadelGame = async (
       ));
   if (!game) return null;
 
-  const [link, role] = await Promise.all([
+  const [link, role, ratings] = await Promise.all([
     prisma.padelPlayerLink.findUnique({
       where: { spaceId_userId: { spaceId: game.spaceId, userId } },
       select: { key: true },
     }),
     getPadelSpaceRole(game.spaceId, userId),
+    game.trackRatings
+      ? getAllPadelGames(game.spaceId).then((all) =>
+          buildPadelMatchRatings(all, game.id),
+        )
+      : null,
   ]);
-  return buildWatchPadelGame(game, link?.key ?? null, canHostPadel(role));
+  return buildWatchPadelGame(
+    game,
+    link?.key ?? null,
+    canHostPadel(role),
+    ratings,
+  );
 };

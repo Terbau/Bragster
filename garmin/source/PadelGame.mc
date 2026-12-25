@@ -15,7 +15,6 @@ class PadelGame {
 
     private const RETRY_MS = 20000;
     private const WAITING_MS = 15000;
-    private const PLAYING_MS = 120000;
     private const NOTICE_MS = 6000;
 
     private var _game as Dictionary? = null;
@@ -70,6 +69,20 @@ class PadelGame {
         return [] as Array<Dictionary>;
     }
 
+    //! Whole rounds with every court, for entering only the final scores
+    function getRounds() as Array<Dictionary> {
+        var game = _game;
+        if (game != null && game["rounds"] instanceof Array) {
+            return game["rounds"] as Array<Dictionary>;
+        }
+        return [] as Array<Dictionary>;
+    }
+
+    function isFinished() as Boolean {
+        var game = _game;
+        return game != null && game["finished"] != null;
+    }
+
     function getMatch() as Dictionary? {
         return findMatch(_matchId);
     }
@@ -121,7 +134,7 @@ class PadelGame {
             return;
         }
         if (!canScore()) {
-            say("Only hosts keep score");
+            say("Only for hosts");
             return;
         }
         _log += side;
@@ -162,45 +175,77 @@ class PadelGame {
     //! Saves the points counted, and goes on to the next match right away
     function saveCounted() as Void {
         if (isComplete()) {
-            saveScore(countPoints("b"));
+            saveScore(getMatch() as Dictionary, countPoints("b"));
         }
     }
 
     //! `bottom` is what the team at the bottom got, the other gets the rest
-    function saveScore(bottom as Number) as Void {
-        var game = _game;
-        var match = getMatch();
-        if (game == null || match == null || !canScore()) {
+    function saveScore(match as Dictionary, bottom as Number) as Void {
+        if (canScore()) {
+            Recorder.addLap();
+            queueScore(match, bottom);
+        }
+    }
+
+    //! The same when it wasn't counted here. The scores of a round are then
+    //! entered together, so the round is the lap.
+    function saveFinalScore(match as Dictionary, bottom as Number) as Void {
+        if (!canScore()) {
             return;
         }
+        queueScore(match, bottom);
+        var round = findRound(match["id"] as String);
+        if (round != null && PadelRounds.isDone(round)) {
+            Recorder.addLap();
+        }
+    }
+
+    private function queueScore(match as Dictionary, bottom as Number) as Void {
+        var game = _game as Dictionary;
+        var id = match["id"] as String;
         var top = getPointsPerMatch() - bottom;
         var isTeam1 = match["bottomIsTeam1"] == true;
         _queue.add({
             "gameId" => game["id"],
-            "matchId" => match["id"],
+            "matchId" => id,
             "team1Score" => isTeam1 ? bottom : top,
             "team2Score" => isTeam1 ? top : bottom
         });
         saveQueue();
-        Recorder.addLap();
-        getMatches().remove(match);
+        // Shown right away, the server has the ratings later
+        var round = findRound(id);
+        if (round != null) {
+            var courts = PadelRounds.matchesOf(round);
+            for (var i = 0; i < courts.size(); i++) {
+                if (id.equals(courts[i]["id"])) {
+                    courts[i]["score"] = [top, bottom];
+                }
+            }
+        }
+        var next = findMatch(id);
+        if (next != null) {
+            getMatches().remove(next);
+        }
         saveGame();
-        _hasChosen = false;
-        showFirstMatch();
+        if (id.equals(_matchId)) {
+            _hasChosen = false;
+            showFirstMatch();
+        }
         sendNext();
         WatchUi.requestUpdate();
     }
 
     // The server
 
-    //! Called every few seconds while the game is on the screen
-    function tick() as Void {
+    //! Called every few seconds while the game is on the screen. `playingMs` is
+    //! how often to look for changes while there are matches to play.
+    function tick(playingMs as Number) as Void {
         var since = System.getTimer() - _lastRequest;
         if (_queue.size() > 0) {
             if (since > RETRY_MS) {
                 sendNext();
             }
-        } else if (since > (getMatch() == null ? WAITING_MS : PLAYING_MS)) {
+        } else if (since > (getMatch() == null ? WAITING_MS : playingMs)) {
             refresh();
         }
     }
@@ -310,6 +355,19 @@ class PadelGame {
         return null;
     }
 
+    private function findRound(matchId as String) as Dictionary? {
+        var rounds = getRounds();
+        for (var i = 0; i < rounds.size(); i++) {
+            var matches = PadelRounds.matchesOf(rounds[i]);
+            for (var j = 0; j < matches.size(); j++) {
+                if (matchId.equals(matches[j]["id"])) {
+                    return rounds[i];
+                }
+            }
+        }
+        return null;
+    }
+
     private function showFirstMatch() as Void {
         var matches = getMatches();
         showMatch(matches.size() > 0 ? matches[0]["id"] as String : null);
@@ -344,7 +402,7 @@ class PadelGame {
         Application.Storage.setValue(QUEUE_KEY, _queue as Application.Storage.ValueType);
     }
 
-    private function say(text as String) as Void {
+    function say(text as String) as Void {
         _notice = text;
         _noticeAt = System.getTimer();
         WatchUi.requestUpdate();

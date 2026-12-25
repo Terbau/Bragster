@@ -125,6 +125,87 @@ describe("buildWatchPadelGame", () => {
     assert.equal(result.finished, null);
   });
 
+  it("gives every court of the last, current and next rounds", () => {
+    const rounds = [
+      [match("m1", 1, "abcd", [10, 14]), match("m2", 2, "efgh", [12, 12])],
+      [match("m3", 1, "acbd", [14, 10]), match("m4", 2, "egfh", [20, 4])],
+      [match("m5", 1, "bdca", [15, 9]), match("m6", 2, "ehfg")],
+      [match("m7", 1, "aebf"), match("m8", 2, "cgdh")],
+    ];
+    const result = buildWatchPadelGame(game("abcdefgh", rounds), "a", true);
+    assert.deepEqual(
+      result.rounds.map((round) => [round.name, ids(round)]),
+      [
+        ["Round 2/4", ["m3", "m4"]],
+        ["Round 3/4", ["m5", "m6"]],
+        ["Round 4/4", ["m7", "m8"]],
+      ],
+    );
+    // You're in team 2, so the score is turned around like the teams are
+    const [mine, others] = result.rounds[1].matches;
+    assert.deepEqual(mine.bottom, ["C", "A"]);
+    assert.deepEqual(mine.score, [15, 9]);
+    assert.equal(others.score, null);
+    assert.equal(others.mine, false);
+    assert.equal(mine.rating, null);
+    assert.equal(mine.change, null);
+  });
+
+  it("tells how the ratings changed, turned like the teams", () => {
+    const rating = (team1: number, team2: number, change: number) => ({
+      team1Rating: team1,
+      team2Rating: team2,
+      players: Object.fromEntries(
+        "abcd".split("").map((id) => [
+          id,
+          // "b" and "c" are team 1 in both matches
+          { before: 1000, change: "bc".includes(id) ? change : -change },
+        ]),
+      ),
+    });
+    const [played, next] = buildWatchPadelGame(
+      game("abcd", [
+        [match("m1", 1, "bcad", [18, 6])],
+        [match("m2", 1, "bcad")],
+      ]),
+      "a",
+      true,
+      { m1: rating(1010, 990, 14), m2: rating(1024, 976, 0) },
+    ).rounds.map((round) => round.matches[0]);
+    assert.deepEqual(played.top, ["B", "C"]);
+    assert.deepEqual(played.rating, [1010, 990]);
+    assert.deepEqual(played.change, [14, -14]);
+    assert.deepEqual(next.rating, [1024, 976]);
+    assert.equal(next.change, null);
+  });
+
+  it("tells who rests, and which matches were ended early", () => {
+    const skipped = { ...match("m1", 1, "abcd"), isSkipped: true };
+    const { rounds } = buildWatchPadelGame(
+      game("abcde", [[skipped], [match("m2", 1, "ebcd")]]),
+      null,
+      true,
+    );
+    assert.equal(rounds[0].matches[0].skipped, true);
+    assert.equal(rounds[0].matches[0].score, null);
+    assert.deepEqual(
+      rounds.map((round) => round.rests),
+      [["E"], ["A"]],
+    );
+  });
+
+  it("keeps the last round when the game is over", () => {
+    const { rounds } = buildWatchPadelGame(
+      game("abcd", [
+        [match("m1", 1, "abcd", [20, 4])],
+        [match("m2", 1, "acbd", [18, 6])],
+      ]),
+      "c",
+      true,
+    );
+    assert.deepEqual(rounds.map(ids), [["m2"]]);
+  });
+
   it("tells who won, and where you ended up", () => {
     const result = buildWatchPadelGame(
       game("abcd", [
